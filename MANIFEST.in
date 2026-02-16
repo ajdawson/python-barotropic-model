@@ -1,0 +1,17 @@
+include pyproject.toml
+include README.md
+
+graft barotropic
+graft tests
+
+prune .github
+prune *.egg-info
+prune */__pycache__
+
+exclude .gitignore
+exclude .gitattributes
+exclude *.yaml
+exclude *.ipynb
+exclude time_utils.py
+exclude data/gfdl.nc
+exclude barotropic/_version.py
