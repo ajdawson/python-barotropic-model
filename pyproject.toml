@@ -23,8 +23,15 @@ dynamic = [ "version" ]
 dependencies = [ "numpy", "shtns", "xarray" ]
 urls.repository = "https://github.com/ajdawson/python-barotropic-model"
 
+[dependency-groups]
+dev = [ "pytest" ]
+notebooks = [ "jupyter", "matplotlib", "netcdf4" ]
+
 [tool.setuptools]
 packages = [ "barotropic" ]
 
 [tool.setuptools_scm]
 version_file = "barotropic/_version.py"
+
+[tool.uv]
+default-groups = [ "dev", "notebooks" ]
