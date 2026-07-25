@@ -4,6 +4,7 @@ import numpy as np
 
 from barotropic.damping import SpectralDamping
 from barotropic.initialization import barotropic_decay
+from barotropic.integration import run_with_history
 from barotropic.model import Model
 from barotropic.transforms import Resolution, Sphere
 
@@ -28,7 +29,7 @@ def test_barotropic_decay_gfdl():
     model.initialize_with_vrt_grid(initial_condition)
     run_time = 8 * 86400
     snapshot_interval = 86400
-    output = model.run_trajectory(run_time, snapshot_interval)
+    output = run_with_history(model, run_time, snapshot_interval)
     print(output)
 
     # Validate dim, coords, data variables

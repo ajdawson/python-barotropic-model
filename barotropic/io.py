@@ -13,13 +13,30 @@ data representation.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import auto, Enum
 from typing import Any, Protocol
 
 import numpy as np
 import xarray as xr
 
-from barotropic.transforms import Sphere
+from barotropic.transforms import GridType, SpecType, Sphere
+
+
+@dataclass
+class IState:
+    """
+    An instantaneous state, represented by arrays.
+
+    The arrays stored are references to the arrays used in the model and
+    and as such modifications to them will be seen by the model.
+
+    """
+
+    vrt_spec: SpecType
+    vrt_grid: GridType
+    u_grid: GridType
+    v_grid: GridType
 
 
 class FieldType(Enum):

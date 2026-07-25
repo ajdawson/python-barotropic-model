@@ -1,12 +1,13 @@
 """Barotropic vorticity equation model"""
 
-from typing import Any, Generator, Optional
+from typing import Optional
 
 import numpy as np
 
 from barotropic.damping import SpectralDamping
 from barotropic.initialization import from_vrt_grid, from_vrt_spec
 from barotropic.io import FieldType, IOProvider, XarrayIO
+from barotropic.protocols.model import IState
 from barotropic.time_step import leapfrog, StepController3Level
 from barotropic.transforms import GridType, SpecType, Sphere
 
@@ -122,6 +123,16 @@ class Model:
             },
         )
 
+    @property
+    def istate(self) -> IState:
+        """The current model state arrays."""
+        return IState(
+            vrt_spec=self.vrt_spec[self.step_controller.current],
+            vrt_grid=self.vrt_grid,
+            u_grid=self.u_grid,
+            v_grid=self.v_grid,
+        )
+
     def initialize_with_vrt_grid(self, vrt_grid: GridType) -> None:
         """
         Initialize the model with a vorticity field in grid space.
@@ -176,11 +187,11 @@ class Model:
         Step the model forward by one time step.
 
         Normally you would not call this method directly, but use one of
-        the higher level runner methods:
+        the higher level runner functions:
 
-          * `Model.run`
-          * `Model.run_trajectory`
-          * `Model.run_with_snapshots`
+          * `integration.run`
+          * `integration.run_with_history`
+          * `integration.run_with_snapshots`
 
         """
         if not self.is_initialized:
@@ -222,116 +233,3 @@ class Model:
 
         self.step_controller.advance()
         self.time += self.dt
-
-    def run(self, run_time_seconds) -> None:
-        """
-        Run the model for a fixed amount of time.
-
-        The model's state history will not be saved, only the ending
-        state will be accessible. Use this method if you just want to
-        examine the final state of the model.
-
-        If you want to build up a history of states at fixed time
-        intervals you should use the `Model.run_trajectory` method
-        instead.
-
-        Alternatively, the `Model.run_with_snapshots` method can be used
-        to pause the model integration at some frequency to interact
-        with the model object in any way you wish.
-
-        Arguments
-        ---------
-
-        run_time_seconds
-            The total number of seconds the model should be integrated.
-
-        """
-        while self.time < run_time_seconds:
-            self.step()
-
-    def run_trajectory(
-        self, run_time_seconds: int, trajectory_interval_seconds: Optional[int] = None
-    ) -> Any:
-        """
-        Integrate the model for a given amount of time saving the model
-        state history at specific intervals.
-
-        Use this when you want to save state history at fixed intervals,
-        the result will be a trajectory (time series) of model states as
-        defined by the model's IO interface (by default this will be
-        an `xarray.Dataset`).
-
-        Arguments
-        ---------
-
-        run_time_seconds
-            The total number of seconds the model should be integrated.
-
-        trajectory_interval_seconds
-            The interval between state histories in the trajectory. If
-            not given it will be set to the model time step, resulting
-            in output every model time step.
-
-        """
-        trajectory_interval = trajectory_interval_seconds or self.dt
-        if trajectory_interval % self.dt:
-            raise ValueError(
-                f"trajectory_interval must be a multiple of the model time step which is {self.dt} s"
-            )
-
-        trajectory_builder = self.io_interface.trajectory_builder()
-        for _ in self.run_with_snapshots(
-            run_time_seconds, snapshot_interval=trajectory_interval
-        ):
-            trajectory_builder.add_state(self.state)
-
-        return trajectory_builder.trajectory()
-
-    def run_with_snapshots(
-        self,
-        run_time_seconds: int,
-        snapshot_interval: Optional[int] = None,
-        snapshot_start: int = 0,
-    ) -> Generator[int, None, None]:
-        """
-        Integrate the model for a given amount of time, pausing at
-        specified intervals to interact with the model object.
-
-        Arguments
-        ---------
-
-        run_time_seconds
-            The total number of seconds the model should be integrated.
-
-        snapshot_interval
-            The number of seconds between each snapshot. This must be a
-            multiple of the model time step. If not given it will be
-            set to the model time step (i.e. the model will pause every
-            time step).
-
-        snapshot_start
-            The number of seconds into the run before the first snapshot
-            happens. The default value is ``0``, resulting in a snapshot
-            at the initial time, and then every ``snapshot_interval``
-            seconds thereafter.
-
-        """
-        snapshot_interval = snapshot_interval or self.dt
-        if snapshot_interval % self.dt:
-            raise ValueError(
-                f"snapshot_interval must be a multiple of the model time step which is {self.dt} s"
-            )
-
-        start_time = self.time
-        end_time = start_time + run_time_seconds
-
-        # Yield at the starting time only if snapshot_start indicates it is wanted
-        if start_time >= snapshot_start:
-            yield self.time
-
-        # Yield at subsequent times that are multiples of the snapshot_interval
-        while self.time < end_time:
-            self.step()
-            elapsed_time = self.time - start_time
-            if elapsed_time % snapshot_interval == 0 and self.time >= snapshot_start:
-                yield self.time
