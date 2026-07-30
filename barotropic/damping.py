@@ -55,3 +55,53 @@ class SpectralDamping:
         spectral_field_tendency[:] = coeff * (
             spectral_field_tendency - self.damping * spectral_field
         )
+
+    def apply_adjoint(
+        self,
+        adj_spectral_field: SpecType,
+        adj_spectral_field_tendency: SpecType,
+        dt: int,
+    ) -> None:
+        """
+        Adjoint of the spectral damping operation.
+
+        Arguments
+        ---------
+
+        adj_spectral_field
+            The adjoint of the prognostic spectral field. Modified
+            in-place to accumulate the contribution from damping.
+
+        adj_spectral_field_tendency
+            The adjoint of the tendency. Modified in-place.
+
+        dt
+            The current model time step in seconds.
+
+        """
+        coeff = 1.0 / (1.0 + self.damping * dt)
+        adj_spectral_field[:] -= coeff * self.damping * adj_spectral_field_tendency
+        adj_spectral_field_tendency[:] = coeff * adj_spectral_field_tendency
+
+
+#: A special sentinel value that can be used as default value whenever
+#: a spectral damping argument wants a default value that represents a
+#: default instance of SpectralDamping.
+DEFAULT_SPECTRAL_DAMPING = object()
+
+
+def resolve_damping(
+    damping: SpectralDamping | None, sphere: Sphere
+) -> SpectralDamping | None:
+    """
+    Resolve a damping argument to either a concrete instance or None.
+
+    This allows models to use the DEFAULT_SPECTRAL_DAMPING sentinel
+    value as the default value for a spectral damping argument, and use
+    this function to convert the sentinel value to a real instance.
+
+    """
+    if damping is DEFAULT_SPECTRAL_DAMPING:
+        return SpectralDamping(sphere)
+
+    return damping

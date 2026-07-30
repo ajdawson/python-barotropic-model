@@ -83,3 +83,103 @@ def leapfrog(
         x[current] += time_filter_coefficient * (x[previous] - 2 * x[current])
         x[future] = x[previous] + dt * dxdt
         x[current] += time_filter_coefficient * x[future]
+
+
+@dataclass
+class AdjointStepController:
+    """
+    Step controller for adjoint model backward integration.
+
+    Holds the same (``previous``, ``current``, ``future``) indices that
+    a `StepController3Level` would hold after ``step`` forward advances.
+    Calling `retreat` at the start of an adjoint step restores the
+    indices used by the forward step being adjoined.
+
+    """
+
+    step: int
+
+    def __post_init__(self):
+        if self.step < 1:
+            raise ValueError("step must be at least 1")
+        if self.step % 2:
+            self.previous, self.current, self.future = 0, 1, 0
+        else:
+            self.previous, self.current, self.future = 1, 0, 1
+
+    def retreat(self) -> None:
+        """Inverse of `StepController3Level.advance`."""
+        if self.step == 0:
+            raise RuntimeError("cannot retreat past the initial step")
+        self.step -= 1
+        self.current, self.future = self.previous, self.current
+        self.previous = self.current if self.step == 0 else self.future
+
+    @property
+    def indices(self) -> tuple[int, int, int]:
+        """The (``previous``, ``current``, ``future``) indices tuple."""
+        return self.previous, self.current, self.future
+
+
+def leapfrog_adjoint(
+    x: NDArray,
+    dxdt: NDArray,
+    dt: int,
+    time_filter_coefficient: float,
+    step_controller: AdjointStepController,
+) -> None:
+    """
+    Adjoint of the leapfrog time integration with Robert-Asselin filter.
+
+    This is the transpose of `leapfrog`. The step controller must hold
+    the indices used by the forward step being adjoined, so that
+    ``x[current]`` and ``x[future]`` hold the adjoints of the forward
+    step's filtered current and future outputs. On return ``x[current]``
+    and ``x[previous]`` hold the adjoints of the forward step's current
+    and previous inputs.
+
+    The adjoint tendency is written into dxdt (overwriting its contents).
+    The adjoint state array x is updated in-place.
+
+    Arguments
+    ---------
+
+    x
+        The adjoint state array with time level as first dimension
+        (length 2). Modified in-place.
+
+    dxdt
+        Output array for the adjoint tendency. Overwritten in-place.
+
+    dt
+        The time step in seconds matching the corresponding forward
+        step (dt for Euler, 2*dt for leapfrog).
+
+    time_filter_coefficient
+        The Robert-Asselin filter coefficient.
+
+    step_controller
+        An adjoint step controller, already retreated to the forward
+        step being adjoined.
+
+    """
+    # Forward mapping:
+    #   x_c_out = (1-2e)*x_c + 2e*x_p + e*dt*dxdt
+    #   x_f_out = x_p + dt*dxdt
+    #
+    # Adjoint:
+    #   dxdt_adj = e*dt * x_c_out_adj + dt * x_f_out_adj
+    #   x_c_adj  = (1-2e) * x_c_out_adj
+    #   x_p_adj  = 2e * x_c_out_adj + x_f_out_adj
+    e = time_filter_coefficient
+    previous, current, future = step_controller.indices
+
+    dxdt[:] = e * dt * x[current] + dt * x[future]
+    x[future] += 2 * e * x[current]
+    x[current] *= 1 - 2 * e
+
+    if previous == current:
+        # previous == current => move x_p_adj into the shared slot; the
+        # forward step overwrote x[future] so its adjoint is zero
+        x[current] += x[future]
+        x[future] = 0

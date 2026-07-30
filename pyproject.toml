@@ -35,3 +35,6 @@ version_file = "barotropic/_version.py"
 
 [tool.uv]
 default-groups = [ "dev", "notebooks" ]
+
+[tool.ruff]
+lint.ignore = [ "E741", "E743" ]

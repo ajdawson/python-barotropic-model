@@ -1,13 +1,17 @@
 """Barotropic vorticity equation model"""
 
+from datetime import datetime, timedelta
 from typing import Optional
 
 import numpy as np
 
-from barotropic.damping import SpectralDamping
+from barotropic.damping import (
+    SpectralDamping,
+    DEFAULT_SPECTRAL_DAMPING,
+    resolve_damping,
+)
 from barotropic.initialization import from_vrt_grid, from_vrt_spec
-from barotropic.io import FieldType, IOProvider, XarrayIO
-from barotropic.protocols.model import IState
+from barotropic.io import State
 from barotropic.time_step import leapfrog, StepController3Level
 from barotropic.transforms import GridType, SpecType, Sphere
 
@@ -19,9 +23,9 @@ class Model:
         self,
         sphere: Sphere,
         time_step: int,
-        damping: Optional[SpectralDamping] = None,
+        reference_datetime: Optional[datetime] = None,
+        damping: Optional[SpectralDamping] = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
         time_filter_coefficient: float = 0.04,
-        io_interface_class: type[IOProvider] = XarrayIO,
     ) -> None:
         """
         Define a barotropic model.
@@ -36,25 +40,26 @@ class Model:
         time_step
             The model time step in seconds.
 
+        reference_datetime
+            A reference date/time to define the integration period.
+
         damping
             A `SpectralDamping` instance that the model will use to
-            apply damping in spectral space. If not given, no damping
-            will be applied.
+            apply damping in spectral space. If not given, it will use
+            the default spectral damping for the given sphere. If you
+            don't want any spectral damping to be applied you need to
+            pass ``None`` to turn it off.
 
         time_filter_coefficient
             The Robert-Asselin time filter coefficient used in the time
             integration. Default value is 0.04.
 
-        io_interface_class
-            A class that the model will use for handling IO. It should
-            implement the same interface as the `barotropic.io.XarrayIO`
-            class, which is the default if not specified.
-
         """
         self.time = 0
         self.dt = time_step
+        self.datetime = reference_datetime or datetime(1, 1, 1, 0)
         self.sphere = sphere
-        self.damping = damping
+        self.damping = resolve_damping(damping, sphere)
         self.time_filter_coefficient = time_filter_coefficient
         self.step_controller = StepController3Level()
         self.is_initialized = False
@@ -78,62 +83,12 @@ class Model:
         self.dvrtdt = spfield()
         self.pv = gpfield()
 
-        # This dictionary defines which fields can be output by this model,
-        # and some metadata for them. The format of the values is
-        #
-        #    (field_type, metadata_dict)
-        #
-        # The field type should be a member of the FieldType enum, the
-        # metadata dictionary may be empty.
-        output_fields = {
-            "vrt_grid": (
-                FieldType.GRIDPOINT,
-                {
-                    "standard_name": "atmosphere_upward_relative_vorticity",
-                    "units": "s-1",
-                },
-            ),
-            "u_grid": (
-                FieldType.GRIDPOINT,
-                {"standard_name": "eastward_wind", "units": "m s-1"},
-            ),
-            "v_grid": (
-                FieldType.GRIDPOINT,
-                {"standard_name": "northward_wind", "units": "m s-1"},
-            ),
-            "vrt_spec": (FieldType.SPECTRAL, {}),
-        }
-
-        # Set up the IO interface for the model, this controls how the model
-        # state is output. The optional argument io_interface_class can be
-        # used to specify how the output is represented, but the default is
-        # to use an xarray Dataset via the XarrayIO class.
-        self.io_interface = io_interface_class(sphere, output_fields)
-
     @property
-    def state(self):
-        """The current model state represented by the IO interface."""
-        return self.io_interface.build_state(
-            self.time,
-            {
-                "vrt_spec": self.vrt_spec[self.step_controller.current].copy(),
-                "vrt_grid": self.vrt_grid.copy(),
-                "u_grid": self.u_grid.copy(),
-                "v_grid": self.v_grid.copy(),
-            },
-        )
+    def state(self) -> State:
+        """The current model state."""
+        return State.from_spec(self.sphere, self.vrt_spec[self.step_controller.current])
 
-    @property
-    def istate(self) -> IState:
-        """The current model state arrays."""
-        return IState(
-            vrt_spec=self.vrt_spec[self.step_controller.current],
-            vrt_grid=self.vrt_grid,
-            u_grid=self.u_grid,
-            v_grid=self.v_grid,
-        )
-
-    def initialize_with_vrt_grid(self, vrt_grid: GridType) -> None:
+    def initialize_grid(self, vrt_grid: GridType) -> None:
         """
         Initialize the model with a vorticity field in grid space.
 
@@ -157,7 +112,7 @@ class Model:
         ) = from_vrt_grid(self.sphere, vrt_grid)
         self.is_initialized = True
 
-    def initialize_with_vrt_spec(self, vrt_spec: SpecType) -> None:
+    def initialize_spec(self, vrt_spec: SpecType) -> None:
         """
         Initialize the model with a vorticity field in spectral space.
 
@@ -197,8 +152,7 @@ class Model:
         if not self.is_initialized:
             raise RuntimeError(
                 "stepping an uninitialized model is not allowed, call one of "
-                "initialize_with_vrt_grid() or initialize_with_vrt_spec() "
-                "before calling step()"
+                "initialize_grid() or initialize_spec() before calling step()"
             )
 
         previous, current, future = self.step_controller.indices
@@ -233,3 +187,4 @@ class Model:
 
         self.step_controller.advance()
         self.time += self.dt
+        self.datetime += timedelta(seconds=self.dt)

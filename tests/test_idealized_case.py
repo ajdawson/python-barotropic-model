@@ -4,7 +4,8 @@ import numpy as np
 
 from barotropic.damping import SpectralDamping
 from barotropic.initialization import barotropic_decay
-from barotropic.integration import run_with_history
+from barotropic.integration import run_with_history_encoded
+from barotropic.io import XOutputEncoder
 from barotropic.model import Model
 from barotropic.transforms import Resolution, Sphere
 
@@ -26,16 +27,31 @@ def test_barotropic_decay_gfdl():
     initial_condition = barotropic_decay(sphere)
     time_step = 1200
     model = Model(sphere, time_step, damping=damping)
-    model.initialize_with_vrt_grid(initial_condition)
+    model.initialize_grid(initial_condition)
     run_time = 8 * 86400
     snapshot_interval = 86400
-    output = run_with_history(model, run_time, snapshot_interval)
+    output_encoder = XOutputEncoder(sphere)
+
+    output = run_with_history_encoded(
+        output_encoder,
+        model,
+        run_time,
+        snapshot_interval,
+    )
+
+    print()
     print(output)
 
     # Validate dim, coords, data variables
     assert set(output.dims) == {"time", "lat", "lon", "spec_index"}
     assert set(output.coords) == {"time", "lat", "lon", "spec_index", "l", "m"}
-    assert set(output.data_vars) == {"vrt_spec", "vrt_grid", "u_grid", "v_grid"}
+    assert set(output.data_vars) == {
+        "vrt_spec",
+        "vrt_grid",
+        "psi_grid",
+        "u_grid",
+        "v_grid",
+    }
 
     # Validate dim sizes
     assert output.sizes["time"] == run_time // snapshot_interval + 1
@@ -53,6 +69,7 @@ def test_barotropic_decay_gfdl():
 
     # Validate data varriable dims
     assert output["vrt_grid"].dims == ("time", "lat", "lon")
+    assert output["psi_grid"].dims == ("time", "lat", "lon")
     assert output["u_grid"].dims == ("time", "lat", "lon")
     assert output["v_grid"].dims == ("time", "lat", "lon")
     assert output["vrt_spec"].dims == ("time", "spec_index")

@@ -1,5 +1,7 @@
 """Tools to help with generating initial states."""
 
+from typing import Optional
+
 import numpy as np
 
 from barotropic.transforms import GridType, SpecType, Sphere
@@ -133,3 +135,83 @@ def from_vrt_spec(
     vrt_grid = sphere.spec_to_grid(vrt_spec)
     u_grid, v_grid = sphere.vrtdiv_spec_to_uv_grid(vrt_spec, np.zeros_like(vrt_spec))
     return vrt_spec, vrt_grid, u_grid, v_grid
+
+
+def random_spectral_field(
+    sphere: Sphere,
+    rng: np.random.Generator,
+    amplitude: float = 1.0,
+    truncation: Optional[int] = None,
+) -> SpecType:
+    """
+    Generate a random spectral field with the correct structure for
+    a given sphere.
+
+    The returned field ensures m = 0 coefficients are real. Optionally,
+    the field can be truncated to a maximum spherical harmonic degree to
+    control the spectral bandwidth.
+
+    Every stored coefficient is given the same variance, which makes
+    this a generic random field, suitable for example as a direction in
+    a dot-product test or as a perturbation. It is *not* white noise
+    with respect to the sphere's spectral inner product, which counts
+    each m > 0 coefficient twice because it stands for both the +m and
+    -m modes, so the m > 0 coefficients of white noise have half the
+    variance of the m = 0 ones. To draw white noise, for example a
+    control variable with unit covariance, draw a standard normal
+    vector in the real embedding and extract it:
+
+        n = sphere.embed_spec_in_real(zero_spectral_field(sphere)).size
+        chi = sphere.extract_spec_from_real(rng.standard_normal(n))
+
+    Arguments
+    ---------
+
+    sphere
+        The model's `Sphere` instance defining the spectral space.
+
+    rng
+        A NumPy random number generator instance (e.g., created by
+        `numpy.random.default_rng`).
+
+    amplitude
+        The magnitude of the generated coefficients. Each random
+        coefficient is drawn from a standard normal distribution
+        and then multiplied by this value.
+
+    truncation
+        If given, spectral coefficients beyond this truncation are
+        set to zero. For example, ``truncation=20`` produces a T20
+        field. This is useful for ensuring that quadratic products
+        with other fields remain band-limited on the transform grid.
+
+    Returns
+    -------
+
+    numpy.ndarray
+        A complex spectral coefficient array.
+
+    """
+    field = (
+        rng.standard_normal(sphere.spec_shape)
+        + 1j * rng.standard_normal(sphere.spec_shape)
+    ) * amplitude
+    field[sphere.m == 0] = field[sphere.m == 0].real
+    if truncation is not None:
+        field[sphere.l > truncation] = 0
+    return field
+
+
+def zero_spectral_field(sphere: Sphere):
+    """
+    Generate a zero spectral field with the correct structure for a
+    given sphere.
+
+    Arguments
+    ---------
+
+    sphere
+        The model's `Sphere` instance defining the spectral space.
+
+    """
+    return np.zeros(sphere.spec_shape, dtype=np.complex128)
