@@ -1,6 +1,6 @@
 """Adjoint correctness test using the inner product identity."""
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import numpy as np
 
@@ -42,8 +42,8 @@ def test_adjoint_inner_product():
     """
     resolution = Resolution.from_gaussian_grid_number(96)
     sphere = Sphere(resolution)
-    time_step = 1200
-    run_time = 12 * 3600
+    time_step = timedelta(seconds=1200)
+    run_time = timedelta(hours=12)
 
     # Run nonlinear model to generate trajectory
     nl_model = Model(sphere, time_step)
@@ -96,7 +96,7 @@ def test_adjoint_state_at_intermediate_time():
     `run_adjoint_with_history`.
     """
     sphere, trajectory = make_trajectory()
-    intermediate_time = RUN_TIME // 2
+    intermediate_time = RUN_TIME / 2
     rng = np.random.default_rng(7)
     x_spec = random_spectral_field(sphere, rng, amplitude=1e-5)
     y_spec = random_spectral_field(sphere, rng, amplitude=1e-5)
@@ -113,7 +113,7 @@ def test_adjoint_state_at_intermediate_time():
         tl_model.du_grid[:],
         tl_model.dv_grid[:],
     ) = from_vrt_spec(sphere, x_spec)
-    run(tl_model, RUN_TIME)
+    run(tl_model, RUN_TIME - intermediate_time)
     tlx_spec = tl_model.state.dvrt_spec
 
     # Run the adjoint model backward over the whole run, keeping the
@@ -121,8 +121,7 @@ def test_adjoint_state_at_intermediate_time():
     adj_model = AdjointModel(sphere, trajectory, RUN_TIME, TIME_STEP)
     adj_model.initialize_spec(y_spec)
     history = run_adjoint_with_history(adj_model, RUN_TIME, TIME_STEP)
-    intermediate_datetime = datetime(1, 1, 1) + timedelta(seconds=intermediate_time)
-    adjy_spec = history[intermediate_datetime].sens_spec
+    adjy_spec = history[adj_model.reference_datetime + intermediate_time].sens_spec
 
     ip = sphere.spectral_inner_product
     ip_left = ip(tlx_spec, y_spec)

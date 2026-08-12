@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 
 class AnyModelProtocol(Protocol):
     @property
-    def dt(self) -> int: ...
-
-    @property
-    def time(self) -> int: ...
+    def dt(self) -> timedelta: ...
 
     @property
     def datetime(self) -> datetime: ...

@@ -22,7 +22,7 @@ class Model:
     def __init__(
         self,
         sphere: Sphere,
-        time_step: int,
+        time_step: timedelta,
         reference_datetime: Optional[datetime] = None,
         damping: Optional[SpectralDamping] = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
         time_filter_coefficient: float = 0.04,
@@ -38,7 +38,7 @@ class Model:
             spectral transforms functionality.
 
         time_step
-            The model time step in seconds.
+            The model time step.
 
         reference_datetime
             A reference date/time to define the integration period.
@@ -55,7 +55,6 @@ class Model:
             integration. Default value is 0.04.
 
         """
-        self.time = 0
         self.dt = time_step
         self.datetime = reference_datetime or datetime(1, 1, 1, 0)
         self.sphere = sphere
@@ -186,5 +185,4 @@ class Model:
         )
 
         self.step_controller.advance()
-        self.time += self.dt
-        self.datetime += timedelta(seconds=self.dt)
+        self.datetime += self.dt

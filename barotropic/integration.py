@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Generator, Optional
 
 from barotropic.io import OutputEncoder
 from barotropic.protocols import AdjointModel, ForwardModel
 
 
-def run(model: ForwardModel, run_time_seconds: int) -> None:
+def run(model: ForwardModel, run_time: timedelta) -> None:
     """
     Run the model for a fixed amount of time.
 
@@ -28,17 +28,18 @@ def run(model: ForwardModel, run_time_seconds: int) -> None:
     ---------
 
     model
-        A model conforming to the `RunnableModel` protocol.
+        A model conforming to the `ForwardModel` protocol.
 
-    run_time_seconds
-        The total number of seconds the model should be integrated.
+    run_time
+        The total time the model should be integrated for.
 
     """
-    while model.time < run_time_seconds:
+    end_time = model.datetime + run_time
+    while model.datetime < end_time:
         model.step()
 
 
-def run_adjoint(model: AdjointModel, run_time_seconds: int) -> None:
+def run_adjoint(model: AdjointModel, run_time: timedelta) -> None:
     """
     Run the adjoint model backward for a fixed amount of time.
 
@@ -50,19 +51,19 @@ def run_adjoint(model: AdjointModel, run_time_seconds: int) -> None:
     model
         An adjoint model that steps backward in time.
 
-    run_time_seconds
-        The total number of seconds to integrate backward.
+    run_time
+        The total time to integrate backward for.
 
     """
-    target_time = model.time - run_time_seconds
-    while model.time > target_time:
+    target_time = model.datetime - run_time
+    while model.datetime > target_time:
         model.adjoint_step()
 
 
 def run_with_history(
     model: ForwardModel,
-    run_time_seconds: int,
-    save_interval_seconds: Optional[int] = None,
+    run_time: timedelta,
+    save_interval: Optional[timedelta] = None,
 ) -> dict[datetime, Any]:
     """
     Integrate the model for a given amount of time saving the model
@@ -79,24 +80,24 @@ def run_with_history(
     model
         A model conforming to the `ForwardModel` protocol.
 
-    run_time_seconds
-        The total number of seconds the model should be integrated.
+    run_time
+        The total time the model should be integrated for.
 
-    save_interval_seconds
+    save_interval
         The interval between state histories in the time series. If not
         given it will be set to the model time step, resulting in output
         every model time step.
 
     """
-    save_interval = save_interval_seconds or model.dt
+    save_interval = save_interval or model.dt
     if save_interval % model.dt:
         raise ValueError(
-            f"save_interval_seconds must be a multiple of the model time step which is {model.dt} s"
+            f"save_interval must be a multiple of the model time step which is {model.dt}"
         )
 
     time_series = {}
-    for _, mdatetime in run_with_snapshots(
-        model, run_time_seconds, snapshot_interval=save_interval
+    for mdatetime in run_with_snapshots(
+        model, run_time, snapshot_interval=save_interval
     ):
         time_series[mdatetime] = model.state
 
@@ -106,8 +107,8 @@ def run_with_history(
 def run_with_history_encoded(
     output_encoder: OutputEncoder,
     model: ForwardModel,
-    run_time_seconds: int,
-    save_interval_seconds: Optional[int] = None,
+    run_time: timedelta,
+    save_interval: Optional[timedelta] = None,
 ) -> Any:
     """
     Integrate the model for a given amount of time saving the model
@@ -117,14 +118,14 @@ def run_with_history_encoded(
     See `run_with_history` for further documentation.
 
     """
-    state_dict = run_with_history(model, run_time_seconds, save_interval_seconds)
+    state_dict = run_with_history(model, run_time, save_interval)
     return output_encoder.encode_state_dict(state_dict)
 
 
 def run_adjoint_with_history(
     model: AdjointModel,
-    run_time_seconds: int,
-    save_interval_seconds: Optional[int] = None,
+    run_time: timedelta,
+    save_interval: Optional[timedelta] = None,
 ) -> dict[datetime, Any]:
     """
     Integrate the adjoint model backwards for a given amount of time
@@ -141,24 +142,24 @@ def run_adjoint_with_history(
     model
         A model conforming to the `AdjointModel` protocol.
 
-    run_time_seconds
-        The total number of seconds the model should be integrated.
+    run_time
+        The total time the model should be integrated for.
 
-    save_interval_seconds
+    save_interval
         The interval between state histories in the time series. If not
         given it will be set to the model time step, resulting in output
         every model time step.
 
     """
-    save_interval = save_interval_seconds or model.dt
+    save_interval = save_interval or model.dt
     if save_interval % model.dt:
         raise ValueError(
-            f"save_interval_seconds must be a multiple of the model time step which is {model.dt} s"
+            f"save_interval must be a multiple of the model time step which is {model.dt}"
         )
 
     time_series = {}
-    for _, mdatetime in run_adjoint_with_snapshots(
-        model, run_time_seconds, snapshot_interval=save_interval
+    for mdatetime in run_adjoint_with_snapshots(
+        model, run_time, snapshot_interval=save_interval
     ):
         time_series[mdatetime] = model.state
 
@@ -167,10 +168,10 @@ def run_adjoint_with_history(
 
 def run_with_snapshots(
     model: ForwardModel,
-    run_time_seconds: int,
-    snapshot_interval: Optional[int] = None,
-    snapshot_start: int = 0,
-) -> Generator[tuple[int, datetime], None, None]:
+    run_time: timedelta,
+    snapshot_interval: Optional[timedelta] = None,
+    snapshot_start: timedelta = timedelta(seconds=0),
+) -> Generator[datetime, None, None]:
     """
     Integrate the model for a given amount of time, pausing at
     specified intervals to interact with the model object.
@@ -181,49 +182,51 @@ def run_with_snapshots(
     model
         A model conforming to the `ForwardModel` protocol.
 
-    run_time_seconds
-        The total number of seconds the model should be integrated.
+    run_time
+        The total time the model should be integrated for.
 
     snapshot_interval
-        The number of seconds between each snapshot. This must be a
-        multiple of the model time step. If not given it will be
-        set to the model time step (i.e. the model will pause every
-        time step).
+        The time between each snapshot. This must be a multiple of the
+        model time step. If not given it will be set to the model time
+        step (i.e. the model will pause every time step).
 
     snapshot_start
-        The number of seconds into the run before the first snapshot
-        happens. The default value is ``0``, resulting in a snapshot
-        at the initial time, and then every ``snapshot_interval``
-        seconds thereafter.
+        The time into the run before the first snapshot happens. The
+        default value is 0 seconds, resulting in a snapshot at the
+        initial time, and then every ``snapshot_interval`` thereafter.
 
     """
     snapshot_interval = snapshot_interval or model.dt
     if snapshot_interval % model.dt:
         raise ValueError(
-            f"snapshot_interval must be a multiple of the model time step which is {model.dt} s"
+            f"snapshot_interval must be a multiple of the model time step which is {model.dt}"
         )
 
-    start_time = model.time
-    end_time = start_time + run_time_seconds
+    start_time = model.datetime
+    end_time = start_time + run_time
 
     # Yield at the starting time only if snapshot_start indicates it is wanted
-    if start_time >= snapshot_start:
-        yield model.time, model.datetime
+    snapshot_start_time = start_time + snapshot_start
+    if start_time >= snapshot_start_time:
+        yield model.datetime
 
     # Yield at subsequent times that are multiples of the snapshot_interval
-    while model.time < end_time:
+    while model.datetime < end_time:
         model.step()
-        elapsed_time = model.time - start_time
-        if elapsed_time % snapshot_interval == 0 and model.time >= snapshot_start:
-            yield model.time, model.datetime
+        elapsed_time = model.datetime - start_time
+        if (
+            not elapsed_time % snapshot_interval
+            and model.datetime >= snapshot_start_time
+        ):
+            yield model.datetime
 
 
 def run_adjoint_with_snapshots(
     model: AdjointModel,
-    run_time_seconds: int,
-    snapshot_interval: Optional[int] = None,
-    snapshot_start: Optional[int] = None,
-) -> Generator[tuple[int, datetime], None, None]:
+    run_time: timedelta,
+    snapshot_interval: Optional[timedelta] = None,
+    snapshot_start: Optional[timedelta] = None,
+) -> Generator[datetime, None, None]:
     """
     Integrate the adjoint model backwards for a given amount of time,
     pausing at specified intervals to interact with the model object.
@@ -234,41 +237,44 @@ def run_adjoint_with_snapshots(
     model
         A model conforming to the `AdjointModel` protocol.
 
-    run_time_seconds
-        The total number of seconds the model should be integrated.
+    run_time
+        The total time the model should be integrated for.
 
     snapshot_interval
-        The number of seconds between each snapshot. This must be a
-        multiple of the model time step. If not given it will be
-        set to the model time step (i.e. the model will pause every
-        time step).
+        The time between each snapshot. This must be a multiple of the
+        model time step. If not given it will be set to the model time
+        step (i.e. the model will pause every time step).
 
     snapshot_start
-        The number of seconds into the run before the first snapshot
-        happens. The default value is ``None``, resulting in a snapshot
-        at the initial time, and then every ``snapshot_interval``
-        seconds thereafter.
+        The time into the run before the first snapshot happens. The
+        default value is ``None``, resulting in a snapshot at the
+        initial time, and then every ``snapshot_interval`` thereafter.
 
     """
     snapshot_interval = snapshot_interval or model.dt
     if snapshot_interval % model.dt:
         raise ValueError(
-            f"snapshot_interval must be a multiple of the model time step which is {model.dt} s"
+            f"snapshot_interval must be a multiple of the model time step which is {model.dt}"
         )
 
-    start_time = model.time
-    target_time = start_time - run_time_seconds
+    start_time = model.datetime
+    target_time = start_time - run_time
 
     if snapshot_start is None:
-        snapshot_start = start_time
+        snapshot_start_time = start_time
+    else:
+        snapshot_start_time = start_time - snapshot_start
 
     # Yield at the starting time only if snapshot_start indicates it is wanted
-    if start_time <= snapshot_start:
-        yield model.time, model.datetime
+    if start_time <= snapshot_start_time:
+        yield model.datetime
 
     # Yield at antecedent times that are multiples of the snapshot_interval
-    while model.time > target_time:
+    while model.datetime > target_time:
         model.adjoint_step()
-        elapsed_time = start_time - model.time
-        if elapsed_time % snapshot_interval == 0 and model.time <= snapshot_start:
-            yield model.time, model.datetime
+        elapsed_time = start_time - model.datetime
+        if (
+            not elapsed_time % snapshot_interval
+            and model.datetime <= snapshot_start_time
+        ):
+            yield model.datetime

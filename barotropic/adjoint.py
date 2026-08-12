@@ -30,8 +30,8 @@ class Model:
         self,
         sphere: Sphere,
         trajectory: dict[datetime, State],
-        start_time: int,
-        time_step: int,
+        start_time: timedelta,
+        time_step: timedelta,
         reference_datetime: Optional[datetime] = None,
         damping: Optional[SpectralDamping] = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
         time_filter_coefficient: float = 0.04,
@@ -56,11 +56,12 @@ class Model:
             The trajectory round which the model is linearized.
 
         start_time
-            The time in seconds at which the backward integration
-            begins. Must be a positive multiple of the time step.
+            The time after the reference time at which the backward
+            integration begins. Must be a positive multiple of the time
+            step.
 
         time_step
-            The model time step in seconds.
+            The model time step.
 
         reference_datetime
             A reference date/time to define the integration period. Note
@@ -79,17 +80,15 @@ class Model:
             integration. Default value is 0.04.
 
         """
-        if start_time <= 0 or start_time % time_step != 0:
+        if start_time.total_seconds() <= 0 or start_time % time_step:
             raise ValueError(
                 f"start_time must be a positive multiple of the time step "
-                f"({time_step} s), got {start_time}"
+                f"({time_step}), got {start_time}"
             )
 
-        self.time = start_time
         self.dt = time_step
-        self.datetime = (reference_datetime or datetime(1, 1, 1, 0)) + timedelta(
-            seconds=self.time
-        )
+        self.reference_datetime = reference_datetime or datetime(1, 1, 1, 0)
+        self.datetime = self.reference_datetime + start_time
         self.sphere = sphere
         self.trajectory = trajectory
         self.damping = resolve_damping(damping, sphere)
@@ -239,14 +238,13 @@ class Model:
                 "before calling adjoint_step()"
             )
 
-        if self.time == 0:
+        if self.datetime == self.reference_datetime:
             raise RuntimeError(
                 "cannot step the adjoint model: integration has already reached time 0"
             )
 
         # Undo the forward step's final advance and time increment.
-        self.time -= self.dt
-        self.datetime -= timedelta(seconds=self.dt)
+        self.datetime -= self.dt
         self.step_controller.retreat()
         previous, current, future = self.step_controller.indices
 
@@ -333,7 +331,7 @@ class Model:
         # diagnostic step, which has no preceding adjoint step to
         # process them. They are then zeroed so that they are not
         # counted again by the state property.
-        if self.time == 0:
+        if self.datetime == self.reference_datetime:
             self.adj_dvrt_spec[current] += self._pending_spec()
             self.adj_dvrt_grid[:] = 0
             self.adj_du_grid[:] = 0

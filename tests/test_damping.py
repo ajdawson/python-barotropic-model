@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import numpy as np
 
 from barotropic.damping import SpectralDamping
@@ -11,7 +13,7 @@ def test_damping_adjoint():
     resolution = Resolution.from_gaussian_grid_number(96)
     sphere = Sphere(resolution)
     damping = SpectralDamping(sphere)
-    dt = 1200
+    dt = timedelta(seconds=1200)
 
     # Generate random fields and tendencies.
     rng = np.random.default_rng(42)

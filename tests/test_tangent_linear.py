@@ -1,5 +1,6 @@
 """Test for the tangent linear model using the Taylor test."""
 
+from datetime import timedelta
 import numpy as np
 
 from barotropic.initialization import barotropic_decay, random_spectral_field
@@ -27,8 +28,8 @@ def test_tangent_linear_taylor_test():
     """
     resolution = Resolution.from_gaussian_grid_number(64)
     sphere = Sphere(resolution)
-    time_step = 1200
-    run_time = 12 * 3600
+    time_step = timedelta(seconds=1200)
+    run_time = timedelta(hours=12)
 
     # Run unperturbed trajectory
     traj_model = Model(sphere, time_step)

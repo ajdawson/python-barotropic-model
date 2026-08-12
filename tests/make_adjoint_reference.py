@@ -13,7 +13,7 @@ inner product that the adjoint model is formulated with.
 
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -28,8 +28,8 @@ from barotropic.transforms import Resolution, SpecType, Sphere
 REFERENCE_FILE = Path(__file__).parent / "data" / "adjoint_reference.npz"
 
 GRID_NUMBER = 16
-TIME_STEP = 1800
-RUN_TIME = 6 * 3600
+TIME_STEP = timedelta(minutes=30)
+RUN_TIME = timedelta(hours=6)
 SEED = 20261103
 
 

@@ -1,5 +1,6 @@
 """Integration tests for idealized test case."""
 
+from datetime import timedelta
 import numpy as np
 
 from barotropic.damping import SpectralDamping
@@ -25,11 +26,11 @@ def test_barotropic_decay_gfdl():
     sphere = Sphere(resolution)
     damping = SpectralDamping(sphere)
     initial_condition = barotropic_decay(sphere)
-    time_step = 1200
+    time_step = timedelta(seconds=1200)
     model = Model(sphere, time_step, damping=damping)
     model.initialize_grid(initial_condition)
-    run_time = 8 * 86400
-    snapshot_interval = 86400
+    run_time = timedelta(days=8)
+    snapshot_interval = timedelta(days=1)
     output_encoder = XOutputEncoder(sphere)
 
     output = run_with_history_encoded(

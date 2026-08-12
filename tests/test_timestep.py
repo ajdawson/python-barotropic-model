@@ -1,5 +1,7 @@
 """Tests for the leapfrog time step and its adjoint."""
 
+from datetime import timedelta
+
 import numpy as np
 
 from barotropic.time_step import (
@@ -51,7 +53,7 @@ def test_leapfrog_adjoint_euler():
     """
     rng = np.random.default_rng(42)
     n = 100
-    dt = 1200
+    dt = timedelta(seconds=1200)
     e = 0.04
 
     # Forward inputs
@@ -108,7 +110,7 @@ def test_leapfrog_adjoint_leapfrog():
     """
     rng = np.random.default_rng(99)
     n = 100
-    dt = 2400  # 2*dt for leapfrog
+    dt = timedelta(seconds=2400)  # 2*dt for leapfrog
     e = 0.04
 
     # Forward inputs (prev != curr)

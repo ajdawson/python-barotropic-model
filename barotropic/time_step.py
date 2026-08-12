@@ -1,6 +1,7 @@
 """Time stepping and step management"""
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from numpy.typing import NDArray
 
@@ -42,7 +43,7 @@ class StepController3Level:
 def leapfrog(
     x: NDArray,
     dxdt: NDArray,
-    dt: int,
+    dt: timedelta,
     time_filter_coefficient: float,
     step_controller: StepController3Level,
 ) -> None:
@@ -60,7 +61,7 @@ def leapfrog(
         An array of the state tendencies.
 
     dt
-        The time step in seconds.
+        The time step.
 
     time_filter_coefficient
         The Robert-Asselin filter coefficient for time integration.
@@ -71,9 +72,11 @@ def leapfrog(
 
     """
     previous, current, future = step_controller.indices
+    dt_s = dt.total_seconds()
+
     if previous == current:
         # previous == current so use previous to compute future before applying the filter
-        x[future] = x[previous] + dt * dxdt
+        x[future] = x[previous] + dt_s * dxdt
         x[current] += time_filter_coefficient * (
             x[previous] - 2 * x[current] + x[future]
         )
@@ -81,7 +84,7 @@ def leapfrog(
     else:
         # previous == future => use previous everywhere it is needed before overwriting as future
         x[current] += time_filter_coefficient * (x[previous] - 2 * x[current])
-        x[future] = x[previous] + dt * dxdt
+        x[future] = x[previous] + dt_s * dxdt
         x[current] += time_filter_coefficient * x[future]
 
 
@@ -124,7 +127,7 @@ class AdjointStepController:
 def leapfrog_adjoint(
     x: NDArray,
     dxdt: NDArray,
-    dt: int,
+    dt: timedelta,
     time_filter_coefficient: float,
     step_controller: AdjointStepController,
 ) -> None:
@@ -152,8 +155,8 @@ def leapfrog_adjoint(
         Output array for the adjoint tendency. Overwritten in-place.
 
     dt
-        The time step in seconds matching the corresponding forward
-        step (dt for Euler, 2*dt for leapfrog).
+        The time step matching the corresponding forward step (dt for
+        Euler, 2*dt for leapfrog).
 
     time_filter_coefficient
         The Robert-Asselin filter coefficient.
@@ -173,8 +176,9 @@ def leapfrog_adjoint(
     #   x_p_adj  = 2e * x_c_out_adj + x_f_out_adj
     e = time_filter_coefficient
     previous, current, future = step_controller.indices
+    dt_s = dt.total_seconds()
 
-    dxdt[:] = e * dt * x[current] + dt * x[future]
+    dxdt[:] = e * dt_s * x[current] + dt_s * x[future]
     x[future] += 2 * e * x[current]
     x[current] *= 1 - 2 * e
 

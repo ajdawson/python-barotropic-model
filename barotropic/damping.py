@@ -1,5 +1,7 @@
 """Spectral damping to eliminate spurious modes."""
 
+from datetime import timedelta
+
 from barotropic.transforms import SpecType, Sphere
 
 
@@ -32,7 +34,7 @@ class SpectralDamping:
         )
 
     def apply(
-        self, spectral_field: SpecType, spectral_field_tendency: SpecType, dt: int
+        self, spectral_field: SpecType, spectral_field_tendency: SpecType, dt: timedelta
     ) -> None:
         """
         Apply spectral damping to a tendency field.
@@ -48,10 +50,10 @@ class SpectralDamping:
             in-place.
 
         dt
-            The current model time step in seconds.
+            The current model time step.
 
         """
-        coeff = 1.0 / (1.0 + self.damping * dt)
+        coeff = 1.0 / (1.0 + self.damping * dt.total_seconds())
         spectral_field_tendency[:] = coeff * (
             spectral_field_tendency - self.damping * spectral_field
         )
@@ -60,7 +62,7 @@ class SpectralDamping:
         self,
         adj_spectral_field: SpecType,
         adj_spectral_field_tendency: SpecType,
-        dt: int,
+        dt: timedelta,
     ) -> None:
         """
         Adjoint of the spectral damping operation.
@@ -76,10 +78,10 @@ class SpectralDamping:
             The adjoint of the tendency. Modified in-place.
 
         dt
-            The current model time step in seconds.
+            The current model time step.
 
         """
-        coeff = 1.0 / (1.0 + self.damping * dt)
+        coeff = 1.0 / (1.0 + self.damping * dt.total_seconds())
         adj_spectral_field[:] -= coeff * self.damping * adj_spectral_field_tendency
         adj_spectral_field_tendency[:] = coeff * adj_spectral_field_tendency
 
