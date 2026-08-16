@@ -12,6 +12,5 @@ exclude .gitignore
 exclude .gitattributes
 exclude *.yaml
 exclude *.ipynb
-exclude time_utils.py
 exclude data/gfdl.nc
 exclude barotropic/_version.py

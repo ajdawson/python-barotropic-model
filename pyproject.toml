@@ -20,7 +20,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
 ]
 dynamic = [ "version" ]
-dependencies = [ "numpy", "shtns", "xarray" ]
+dependencies = [ "numpy", "scipy", "shtns", "xarray" ]
 urls.repository = "https://github.com/ajdawson/python-barotropic-model"
 
 [dependency-groups]
@@ -28,7 +28,7 @@ dev = [ "pytest" ]
 notebooks = [ "jupyter", "matplotlib", "netcdf4" ]
 
 [tool.setuptools]
-packages = [ "barotropic" ]
+packages = [ "barotropic", "barotropic.assimilation" ]
 
 [tool.setuptools_scm]
 version_file = "barotropic/_version.py"
@@ -38,3 +38,6 @@ default-groups = [ "dev", "notebooks" ]
 
 [tool.ruff]
 lint.ignore = [ "E741", "E743" ]
+
+[tool.pytest]
+ini_options.pythonpath = [ "tests" ]
