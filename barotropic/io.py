@@ -80,10 +80,11 @@ class AdjointState:
     """
     An adjoint state from the adjoint model.
 
-    The spectral sensitivity is a gradient with respect to the sphere's
-    spectral inner product. Since that is the L2 inner product over the
-    sphere, the grid sensitivity, its synthesis, is the same gradient
-    as a field on the sphere.
+    The spectral sensitivity is a gradient with respect to the spectral
+    state, under the sphere's spectral inner product. The grid
+    sensitivity is the gradient with respect to a grid vorticity field
+    that is analysed to give the spectral state, under the sphere's grid
+    inner product, and is computed with the adjoint of the analysis.
 
     """
 
@@ -94,7 +95,7 @@ class AdjointState:
     def from_spec(cls, sphere: Sphere, spec: SpecType) -> Self:
         return cls(
             sens_spec=spec.copy(),
-            sens_grid=sphere.spec_to_grid(spec),
+            sens_grid=sphere.grid_to_spec_adjoint(spec),
         )
 
 

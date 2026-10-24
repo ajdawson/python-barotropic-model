@@ -161,14 +161,14 @@ class Model:
         adj_forcing
             An array of adjoint vorticity forcing on the model grid,
             a gradient with respect to the sphere's grid inner product.
-            This will be transformed to spectral space, where it is the
-            same gradient with respect to the spectral inner product.
+            This is mapped to the gradient with respect to the spectral
+            state by the adjoint of the synthesis.
 
         """
         if self.is_initialized:
             raise ValueError("model is already initialized, cannot reinitialize")
-        self.adj_dvrt_spec[self.step_controller.current] = self.sphere.grid_to_spec(
-            adj_forcing
+        self.adj_dvrt_spec[self.step_controller.current] = (
+            self.sphere.spec_to_grid_adjoint(adj_forcing)
         )
         self.is_initialized = True
 
