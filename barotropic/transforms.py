@@ -179,6 +179,10 @@ class Sphere:
         divergence fields in spectral space.
 
         """
+        # SHTns works on the unit sphere, so the vector analysis of the winds
+        # returns the streamfunction and velocity potential divided by the
+        # radius, psi / a and chi / a. Vorticity and divergence are the
+        # Laplacians of psi and chi, so multiply by the Laplacian and the radius.
         vrt_spec, div_spec = self._sht.analys(u_grid, v_grid)  # type: ignore
         factor = self.laplacian * self.radius
         return factor * vrt_spec, factor * div_spec
@@ -191,6 +195,10 @@ class Sphere:
         vector wind components in grid space.
 
         """
+        # The inverse Laplacian gives the streamfunction and velocity potential,
+        # psi and chi. SHTns works on the unit sphere, so divide them by the
+        # radius before the vector synthesis to get the winds on a sphere of
+        # radius a.
         factor = self.inverse_laplacian / self.radius
         return self._sht.synth(factor * vrt_spec, factor * div_spec)  # type: ignore
 
@@ -228,10 +236,11 @@ class Sphere:
         and v wind components).
 
         """
-        # The forward operation is ``lap*r * vec_analys(u, v)``. The vector
-        # analysis is a quadrature against vector spherical harmonics with
-        # squared norm l(l+1), so its adjoint is the vector synthesis divided
-        # by l(l+1).
+        # The forward operation is the vector analysis followed by multiplication
+        # by laplacian * radius. The vector analysis is a quadrature against the
+        # vector spherical harmonics divided by their squared norm l(l+1), so its
+        # adjoint is the vector synthesis divided by l(l+1). The real diagonal
+        # factor is its own adjoint.
         factor = self.laplacian * self.radius / self._ll1
         return self._sht.synth(factor * adj_vrt_spec, factor * adj_div_spec)  # type: ignore
 
@@ -246,9 +255,11 @@ class Sphere:
         (for vorticity and divergence).
 
         """
-        # The forward operation is ``vec_synth(inv_lap/r * vrt, ...)``. The
-        # vector spherical harmonics have squared norm l(l+1), so the adjoint
-        # of the vector synthesis is the vector analysis times l(l+1).
+        # The forward operation is multiplication by inverse_laplacian / radius
+        # followed by the vector synthesis. The adjoint of the vector synthesis is
+        # a quadrature against the vector spherical harmonics, which is the vector
+        # analysis multiplied by their squared norm l(l+1). The real diagonal
+        # factor is its own adjoint.
         adj_vrt_spec, adj_div_spec = self._sht.analys(adj_u_grid, adj_v_grid)
         factor = self._ll1 * self.inverse_laplacian / self.radius
         return factor * adj_vrt_spec, factor * adj_div_spec
