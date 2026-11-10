@@ -2,7 +2,8 @@
 
 This is a simple barotropic vorticity equation model implemented in Python.
 The model uses the spectral transform method to solve the non-divergent
-barotropic vorticity equation on the sphere.
+barotropic vorticity equation on the sphere. The tangent linear and adjoint
+formulations are also provided.
 
 
 ## Getting started
@@ -66,28 +67,8 @@ To run all the notebooks you'll need some additional packages installed:
 
 ## Model details
 
-The model uses the same numerical scheme as the GFDL barotropic model. The
-following is a short summary of how the model works, but if you want to read
-up on the full details I recommend reading the GFDL idealized models
-documentation which can be found here: https://www.gfdl.noaa.gov/idealized-spectral-models-quickstart/.
+Documentation for each model component is in the `docs/` directory:
 
-The model solves the barotropic vorticity equation which is expressed as:
-
-$$\frac{D \omega}{D t} = 0,$$
-
-where $\omega$ is the absolute vorticity. In spherical coordinates with $\theta$ for latitude and $\lambda$ for longitude this becomes
-
-$$\frac{\partial \zeta}{\partial t} = - J\left( \psi, f + \zeta \right),$$
-
-where $f = 2 \Omega \sin \theta$ is vorticity due to rotation (Coriolis), $\zeta$ is the radial component of relative vorticity, the streamfunction $\psi$ is defined as the solution of Poisson's equation on the surface of the sphere $\nabla^2 \psi = \zeta$, and the Jacobian, $J$, is defined as
-
-$$J\left( A, B \right) = \frac{1}{a^2 \cos \theta}\left( \frac{\partial A}{\partial \lambda} \frac{\partial B}{\partial \theta} - \frac{\partial B}{\partial \lambda} \frac{\partial A}{\partial \theta} \right).$$
-
-The transform algorithm used to compute the numerical solution is as follows:
-
-1. Calculate $\left( f + \zeta \right)$ on the model grid at time $t$.
-2. Calculate $\left( f + \zeta \right)v$ and $-\left( f + \zeta \right)u$ on the grid.
-3. Calculate the vorticity tendency as the curl of the vector $\left( \left(f + \zeta \right) v , -\left( f + \zeta \right) u \right)$, calculated in spectral space.
-4. Apply damping in spectral space.
-5. Use a leapfrog time step to calculate the spectral vorticity at time $t + \Delta t$, and apply time filtering to spectral vorticity at time $t$.
-6. Calculate $\zeta$ and $u$ and $v$ wind components on the model grid at time $t + \Delta t$, from the spectral vorticity at time $t + \Delta t$.
+* [Model description](docs/model_description.md) explains the formulation of the nonlinear model and its numerical solution.
+* [Tangent linear model](docs/tangent_linear.md) derives the tangent linear model from the nonlinear model.
+* [Adjoint model](docs/adjoint.md) describes how the adjoint model is constructed.
