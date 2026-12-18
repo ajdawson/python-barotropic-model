@@ -43,7 +43,7 @@ jupyter lab
 
 Once installation is complete you can take a look at the example notebooks to
 see how the model is used, and then try experimenting yourself. Start with the
-[idealized_test_case.ipynb](idealized_test_case.ipynb) notebook which explains
+[1_idealized_test_case.ipynb](1_idealized_test_case.ipynb) notebook which explains
 in detail how a model is configured and run.
 
 
