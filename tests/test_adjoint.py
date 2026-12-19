@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import numpy as np
 
+from barotropic.adjoint import Model as AdjointModel
 from barotropic.initialization import (
     barotropic_decay,
     from_vrt_spec,
@@ -17,7 +18,6 @@ from barotropic.integration import (
 )
 from barotropic.model import Model
 from barotropic.tangent_linear import Model as TLModel
-from barotropic.adjoint import Model as AdjointModel
 from barotropic.transforms import Resolution, Sphere
 
 from helpers import norm, report_inner_product_error

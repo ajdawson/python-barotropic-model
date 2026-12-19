@@ -1,20 +1,21 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Callable, Optional, override
+from typing import Any, override
 
 import numpy as np
-from scipy.optimize import minimize, OptimizeResult
+from scipy.optimize import OptimizeResult, minimize
 
 from barotropic.adjoint import Model as AdjointModel
 from barotropic.assimilation.cvt import ControlVariableTransform
-from barotropic.assimilation.observations import Observations, TimeSlot
 from barotropic.assimilation.observation_operator import ObservationOperator
+from barotropic.assimilation.observations import Observations, TimeSlot
 from barotropic.initialization import zero_spectral_field
-from barotropic.integration import run_with_snapshots, run_adjoint_with_snapshots
-from barotropic.io import State, PerturbationState
+from barotropic.integration import run_adjoint_with_snapshots, run_with_snapshots
+from barotropic.io import PerturbationState, State
 from barotropic.model import Model
 from barotropic.tangent_linear import Model as TLModel
 from barotropic.time import Window
@@ -96,7 +97,7 @@ class _MonitoredMinimization:
         self.cost_fn = cost_fn
         self.monitor = monitor
         self.iteration = 0
-        self.gradient0_norm: Optional[float] = None
+        self.gradient0_norm: float | None = None
         self.j = 0.0
         self.gradient = np.empty(0)
 
@@ -166,9 +167,9 @@ class VariationalCostFunction(ABC):
 
     def minimize(
         self,
-        chi0: Optional[SpecType] = None,
-        options: Optional[dict[str, Any]] = None,
-        monitor: Optional[Callable[[IterationInfo], None]] = None,
+        chi0: SpecType | None = None,
+        options: dict[str, Any] | None = None,
+        monitor: Callable[[IterationInfo], None] | None = None,
     ) -> MinimizationResult:
         """
         Minimize the cost function.
@@ -203,7 +204,7 @@ class VariationalCostFunction(ABC):
         minimize_options.update(options or {})
 
         fun: Callable[[np.ndarray], tuple[float, np.ndarray]]
-        callback: Optional[Callable[[OptimizeResult], None]]
+        callback: Callable[[OptimizeResult], None] | None
         if monitor is None:
             fun, callback = self.embedded_cost_and_grad, None
         else:

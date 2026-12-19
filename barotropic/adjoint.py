@@ -1,17 +1,16 @@
 """Adjoint of the barotropic vorticity equation tangent-linear model."""
 
 from datetime import datetime, timedelta
-from typing import Optional
 
 import numpy as np
 
 from barotropic.damping import (
-    SpectralDamping,
     DEFAULT_SPECTRAL_DAMPING,
+    SpectralDamping,
     resolve_damping,
 )
-from barotropic.io import State, AdjointState
-from barotropic.time_step import leapfrog_adjoint, AdjointStepController
+from barotropic.io import AdjointState, State
+from barotropic.time_step import AdjointStepController, leapfrog_adjoint
 from barotropic.transforms import GridType, SpecType, Sphere
 
 
@@ -32,8 +31,8 @@ class Model:
         trajectory: dict[datetime, State],
         start_time: timedelta,
         time_step: timedelta,
-        reference_datetime: Optional[datetime] = None,
-        damping: Optional[SpectralDamping] = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
+        reference_datetime: datetime | None = None,
+        damping: SpectralDamping | None = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
         time_filter_coefficient: float = 0.04,
     ) -> None:
         """

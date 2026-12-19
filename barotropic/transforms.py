@@ -4,9 +4,8 @@ from dataclasses import dataclass
 from typing import Self
 
 import numpy as np
-from numpy.typing import NDArray
 import shtns  # type: ignore
-
+from numpy.typing import NDArray
 
 #: Radius of the Earth in m.
 EARTH_RADIUS = 6.371e6
@@ -102,7 +101,7 @@ class Sphere:
             )
         except ValueError as err:
             raise ValueError(
-                f"cannot construct a Sphere with resolution {str(resolution)}"
+                f"cannot construct a Sphere with resolution {resolution!s}"
             ) from err
 
         self.radius = radius

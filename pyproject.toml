@@ -18,6 +18,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
 ]
 dynamic = [ "version" ]
 dependencies = [ "numpy", "scipy", "shtns", "xarray" ]
@@ -37,7 +38,8 @@ version_file = "barotropic/_version.py"
 default-groups = [ "dev", "notebooks" ]
 
 [tool.ruff]
-lint.ignore = [ "E741", "E743" ]
+format.exclude = [ "docs/**/*.md" ]
+lint.isort.known-local-folder = [ "helpers", "make_adjoint_reference" ]
 
 [tool.pytest]
 ini_options.pythonpath = [ "tests" ]

@@ -1,6 +1,7 @@
 """Integration tests for idealized test case."""
 
 from datetime import timedelta
+
 import numpy as np
 
 from barotropic.damping import SpectralDamping

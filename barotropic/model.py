@@ -1,18 +1,17 @@
 """Barotropic vorticity equation model"""
 
 from datetime import datetime, timedelta
-from typing import Optional
 
 import numpy as np
 
 from barotropic.damping import (
-    SpectralDamping,
     DEFAULT_SPECTRAL_DAMPING,
+    SpectralDamping,
     resolve_damping,
 )
 from barotropic.initialization import from_vrt_grid, from_vrt_spec
 from barotropic.io import State
-from barotropic.time_step import leapfrog, StepController3Level
+from barotropic.time_step import StepController3Level, leapfrog
 from barotropic.transforms import GridType, SpecType, Sphere
 
 
@@ -23,8 +22,8 @@ class Model:
         self,
         sphere: Sphere,
         time_step: timedelta,
-        reference_datetime: Optional[datetime] = None,
-        damping: Optional[SpectralDamping] = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
+        reference_datetime: datetime | None = None,
+        damping: SpectralDamping | None = DEFAULT_SPECTRAL_DAMPING,  # type: ignore
         time_filter_coefficient: float = 0.04,
     ) -> None:
         """

@@ -1,7 +1,5 @@
 """Tools to help with generating initial states."""
 
-from typing import Optional
-
 import numpy as np
 
 from barotropic.transforms import GridType, SpecType, Sphere
@@ -141,7 +139,7 @@ def random_spectral_field(
     sphere: Sphere,
     rng: np.random.Generator,
     amplitude: float = 1.0,
-    truncation: Optional[int] = None,
+    truncation: int | None = None,
 ) -> SpecType:
     """
     Generate a random spectral field with the correct structure for

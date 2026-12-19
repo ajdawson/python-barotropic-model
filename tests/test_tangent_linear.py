@@ -1,6 +1,7 @@
 """Test for the tangent linear model using the Taylor test."""
 
 from datetime import timedelta
+
 import numpy as np
 
 from barotropic.initialization import barotropic_decay, random_spectral_field

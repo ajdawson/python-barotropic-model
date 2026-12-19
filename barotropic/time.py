@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Self
-
 from datetime import datetime, timedelta
+from typing import Self
 
 
 class Window:

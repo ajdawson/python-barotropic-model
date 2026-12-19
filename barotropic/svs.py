@@ -10,15 +10,15 @@ the tangent linear and adjoint models to calculate SV perturbations.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Optional, Protocol
+from typing import Protocol
 
 import numpy as np
-from scipy.sparse.linalg import eigsh, LinearOperator
+from scipy.sparse.linalg import LinearOperator, eigsh
 
 from barotropic.adjoint import Model as AdjointModel
 from barotropic.initialization import zero_spectral_field
 from barotropic.integration import run, run_adjoint, run_with_history
-from barotropic.io import State, PerturbationState
+from barotropic.io import PerturbationState, State
 from barotropic.model import Model
 from barotropic.tangent_linear import Model as TLModel
 from barotropic.time import Window
@@ -204,10 +204,10 @@ class Svs:
     def solve(
         self,
         num_svs: int,
-        rng: Optional[np.random.Generator] = None,
+        rng: np.random.Generator | None = None,
         tol: float = 1e-3,
-        ncv: Optional[int] = None,
-        maxiter: Optional[int] = None,
+        ncv: int | None = None,
+        maxiter: int | None = None,
     ) -> SVResult:
         """
         Find the leading singular vectors.

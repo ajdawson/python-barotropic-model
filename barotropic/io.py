@@ -11,7 +11,6 @@ import xarray as xr
 
 from barotropic.transforms import GridType, SpecType, Sphere
 
-
 # ----------------------------------------------------------------------
 # Model state representations, these handle arrays without metadata so
 # are suitable for passing information between models with compatible

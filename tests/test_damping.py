@@ -4,7 +4,7 @@ import numpy as np
 
 from barotropic.damping import SpectralDamping
 from barotropic.initialization import random_spectral_field
-from barotropic.transforms import Sphere, Resolution
+from barotropic.transforms import Resolution, Sphere
 
 from helpers import norm, report_inner_product_error
 

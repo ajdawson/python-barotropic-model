@@ -1,16 +1,17 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from os import PathLike
-from typing import Optional, Self, Sequence
+from typing import Self
+
+import numpy as np
 
 from barotropic.assimilation.interpolation import nearest_grid_indices
 from barotropic.time import Window
 from barotropic.transforms import Sphere
-
-import numpy as np
 
 
 @dataclass(frozen=True)
@@ -254,9 +255,7 @@ class Observations:
             self._inflation_factor,
         )
 
-    def superob(
-        self, sphere: Sphere, timeslots: Optional[list[TimeSlot]] = None
-    ) -> Self:
+    def superob(self, sphere: Sphere, timeslots: list[TimeSlot] | None = None) -> Self:
         """
         Transform the observations into superobs by averaging the
         observations of each type within each model grid cell and
@@ -309,7 +308,7 @@ class Observations:
 
         return self.__class__(superobs, self._sigma_trunc, self._inflation_factor)
 
-    def thin(self, sphere: Sphere, timeslots: Optional[list[TimeSlot]] = None) -> Self:
+    def thin(self, sphere: Sphere, timeslots: list[TimeSlot] | None = None) -> Self:
         """
         Thin the observations by selecting at most one observation of
         each type per model grid cell per timeslot.
@@ -380,7 +379,7 @@ class Observations:
         return slots
 
     def _obs_groups(
-        self, sphere: Sphere, timeslots: Optional[list[TimeSlot]]
+        self, sphere: Sphere, timeslots: list[TimeSlot] | None
     ) -> list[tuple[TimeSlot, str, int, int, list[Observation]]]:
         """
         Group observations by grid cell, timeslot, and observation type.

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from datetime import datetime, timedelta
-from typing import Any, Generator, Optional
+from typing import Any
 
 from barotropic.io import OutputEncoder
 from barotropic.protocols import AdjointModel, ForwardModel
@@ -63,7 +64,7 @@ def run_adjoint(model: AdjointModel, run_time: timedelta) -> None:
 def run_with_history(
     model: ForwardModel,
     run_time: timedelta,
-    save_interval: Optional[timedelta] = None,
+    save_interval: timedelta | None = None,
 ) -> dict[datetime, Any]:
     """
     Integrate the model for a given amount of time saving the model
@@ -108,7 +109,7 @@ def run_with_history_encoded(
     output_encoder: OutputEncoder,
     model: ForwardModel,
     run_time: timedelta,
-    save_interval: Optional[timedelta] = None,
+    save_interval: timedelta | None = None,
 ) -> Any:
     """
     Integrate the model for a given amount of time saving the model
@@ -125,7 +126,7 @@ def run_with_history_encoded(
 def run_adjoint_with_history(
     model: AdjointModel,
     run_time: timedelta,
-    save_interval: Optional[timedelta] = None,
+    save_interval: timedelta | None = None,
 ) -> dict[datetime, Any]:
     """
     Integrate the adjoint model backwards for a given amount of time
@@ -169,7 +170,7 @@ def run_adjoint_with_history(
 def run_with_snapshots(
     model: ForwardModel,
     run_time: timedelta,
-    snapshot_interval: Optional[timedelta] = None,
+    snapshot_interval: timedelta | None = None,
     snapshot_start: timedelta = timedelta(seconds=0),
 ) -> Generator[datetime, None, None]:
     """
@@ -224,8 +225,8 @@ def run_with_snapshots(
 def run_adjoint_with_snapshots(
     model: AdjointModel,
     run_time: timedelta,
-    snapshot_interval: Optional[timedelta] = None,
-    snapshot_start: Optional[timedelta] = None,
+    snapshot_interval: timedelta | None = None,
+    snapshot_start: timedelta | None = None,
 ) -> Generator[datetime, None, None]:
     """
     Integrate the adjoint model backwards for a given amount of time,

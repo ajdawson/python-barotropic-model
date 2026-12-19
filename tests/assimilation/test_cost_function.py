@@ -1,6 +1,7 @@
 """Tests for the variational cost functions and their minimization."""
 
 from datetime import datetime, timedelta
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -256,7 +257,7 @@ def test_monitor(sphere, cvt, background, rng):
     assert first.gradient_norm_ratio == 1
     assert first.j_components["jb"] == 0
     assert first.j == pytest.approx(cost_fn.jo_bg)
-    for previous, current in zip(history, history[1:]):
+    for previous, current in pairwise(history):
         assert current.j <= previous.j
     assert history[-1].j == result.j
 

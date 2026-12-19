@@ -6,10 +6,10 @@ import pytest
 
 from barotropic.integration import (
     run,
-    run_with_history,
-    run_with_snapshots,
     run_adjoint,
     run_adjoint_with_snapshots,
+    run_with_history,
+    run_with_snapshots,
 )
 
 
@@ -121,10 +121,7 @@ def test_run_with_snapshots():
     m = MockForwardModel(timedelta(seconds=1800))
     run_time = timedelta(hours=3)
     expected_times = [m.initial_time + n * m.dt for n in range(7)]
-    snapshot_times = []
-
-    for mdatetime in run_with_snapshots(m, run_time):
-        snapshot_times.append(mdatetime)
+    snapshot_times = list(run_with_snapshots(m, run_time))
 
     assert snapshot_times == expected_times
     assert m.datetime == m.initial_time + run_time
@@ -137,12 +134,10 @@ def test_run_with_snapshots_with_interval():
     run_time = timedelta(hours=3)
     snapshot_interval = timedelta(hours=1)
     expected_times = [m.initial_time + n * 2 * m.dt for n in range(4)]
-    snapshot_times = []
 
-    for mdatetime in run_with_snapshots(
-        m, run_time, snapshot_interval=snapshot_interval
-    ):
-        snapshot_times.append(mdatetime)
+    snapshot_times = list(
+        run_with_snapshots(m, run_time, snapshot_interval=snapshot_interval)
+    )
 
     assert snapshot_times == expected_times
     assert m.datetime == m.initial_time + run_time
@@ -155,10 +150,10 @@ def test_run_with_snapshots_with_start():
     run_time = timedelta(hours=3)
     snapshot_start = m.dt
     expected_times = [m.initial_time + (n + 1) * m.dt for n in range(6)]
-    snapshot_times = []
 
-    for mdatetime in run_with_snapshots(m, run_time, snapshot_start=snapshot_start):
-        snapshot_times.append(mdatetime)
+    snapshot_times = list(
+        run_with_snapshots(m, run_time, snapshot_start=snapshot_start)
+    )
 
     assert snapshot_times == expected_times
     assert m.datetime == m.initial_time + run_time
@@ -192,10 +187,7 @@ def test_run_adjoint():
 def test_run_adjoint_with_snapshots():
     m = MockAdjointModel(timedelta(seconds=1800), run_length=timedelta(hours=3))
     expected_times = [m.datetime - n * m.dt for n in range(7)]
-    snapshot_times = []
-
-    for mdatetime in run_adjoint_with_snapshots(m, timedelta(hours=3)):
-        snapshot_times.append(mdatetime)
+    snapshot_times = list(run_adjoint_with_snapshots(m, timedelta(hours=3)))
 
     assert snapshot_times == expected_times
     assert m.datetime == m.initial_time
@@ -205,12 +197,12 @@ def test_run_adjoint_with_snapshots():
 def test_run_adjoint_with_snapshots_with_interval():
     m = MockAdjointModel(timedelta(seconds=1800), run_length=timedelta(hours=3))
     expected_times = [m.datetime - n * 2 * m.dt for n in range(4)]
-    snapshot_times = []
 
-    for mdatetime in run_adjoint_with_snapshots(
-        m, timedelta(hours=3), snapshot_interval=timedelta(hours=1)
-    ):
-        snapshot_times.append(mdatetime)
+    snapshot_times = list(
+        run_adjoint_with_snapshots(
+            m, timedelta(hours=3), snapshot_interval=timedelta(hours=1)
+        )
+    )
 
     assert snapshot_times == expected_times
     assert m.datetime == m.initial_time
@@ -220,12 +212,12 @@ def test_run_adjoint_with_snapshots_with_interval():
 def test_run_adjoint_with_snapshots_with_start():
     m = MockAdjointModel(timedelta(seconds=1800), run_length=timedelta(hours=3))
     expected_times = [m.datetime - (n + 1) * m.dt for n in range(6)]
-    snapshot_times = []
 
-    for mdatetime in run_adjoint_with_snapshots(
-        m, timedelta(hours=3), snapshot_start=timedelta(seconds=1800)
-    ):
-        snapshot_times.append(mdatetime)
+    snapshot_times = list(
+        run_adjoint_with_snapshots(
+            m, timedelta(hours=3), snapshot_start=timedelta(seconds=1800)
+        )
+    )
 
     assert snapshot_times == expected_times
     assert m.datetime == m.initial_time
