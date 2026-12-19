@@ -25,7 +25,9 @@ urls.repository = "https://github.com/ajdawson/python-barotropic-model"
 
 [dependency-groups]
 dev = [
+  "nbmake",
   "pytest",
+  "pytest-xdist",
   "scipy-stubs>=1.17.1.5",
 ]
 notebooks = [ "jupyter", "matplotlib", "netcdf4" ]
@@ -38,6 +40,7 @@ version_file = "barotropic/_version.py"
 
 [tool.uv]
 default-groups = [ "dev", "notebooks" ]
+exclude-newer = "7 days"
 
 [tool.ruff]
 format.exclude = [ "docs/**/*.md" ]

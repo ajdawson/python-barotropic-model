@@ -5,64 +5,101 @@ The model uses the spectral transform method to solve the non-divergent
 barotropic vorticity equation on the sphere. The tangent linear and adjoint
 formulations are also provided.
 
+I've also bundled my notes on using this modelling system to build a 4D-Var
+data assimilation system (for educational purposes) along with the code
+required to do so. Though this is not a dedicated teaching resource, it might
+be of some interest to others wishing to learn more about data assimilation.
+The [introductory notebook](0_introduction.ipynb) explains the scope in a bit
+more detail.
+
 
 ## Getting started
 
-The code will work without installing the barotropic package, as long as
-dependencies are installed (see [Dependencies](#dependencies) for details).
-You can also install the barotropic package itself, but you don't need to.
-There are many ways to manage and install python packages, I've provided the
-following simple recipe to install everything you need into a virtual
-environment. If you are already familiar with managing Python dependencies and
-installing and using Jupyter and want to go your own way, that should work
-too.
+### 1. Install the prerequisites
+
+* **Python 3.12 or newer.**
+* **[FFTW](https://fftw.org)**, which is required to build the `shtns` package:
+  * macOS (Homebrew): `brew install fftw`
+  * Debian/Ubuntu: `sudo apt install libfftw3-dev`
+  * Fedora: `sudo dnf install fftw-devel`
+* **[uv](https://docs.astral.sh/uv/)** (recommended): see the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/), or use `brew install uv` or similar.
+
+
+### 2. Get the code and install
 
 ```bash
-# Clone the repository
 git clone https://github.com/ajdawson/python-barotropic-model.git
-
-# Enter the project root directory and create a virtual environment then
-# activate it before installing dependencies.
 cd python-barotropic-model
+uv sync
+```
+
+`uv sync` creates a virtual environment in `.venv`. It installs the
+`barotropic` package in editable mode with all its dependencies, plus
+Jupyter, matplotlib and netCDF4 for the notebooks. The versions come from
+`uv.lock`.
+
+
+### 3. Run the notebooks
+
+```bash
+uv run jupyter lab
+```
+
+This opens Jupyter Lab in your browser. Start with
+[0_introduction.ipynb](0_introduction.ipynb), which explains more about
+the notebooks and suggests how to approach the various topics.
+
+Alternatively, run `source .venv/bin/activate` to activate the environment
+and then use `jupyter lab` directly.
+
+### Using pip instead of uv
+
+If you prefer pip, you can set things up with a standard virtual
+environment. You still need Python 3.12+ and FFTW from step 1.
+
+```bash
+git clone https://github.com/ajdawson/python-barotropic-model.git
+cd python-barotropic-model
+
+# Create a virtual environment in .venv and activate it. Activate it again
+# in each new terminal before working with the project.
 python3 -m venv .venv
-. .venv/bin/activate
+source .venv/bin/activate
 
-# Install the barotropic package and all required dependencies plus
-# Jupyter, matplotlib and netcdf4 so that all notebooks can be used.
-#
-# Make sure you have the FFTW system package installed first, using
-# whatever package manager or installation method you normally use on
-# your system, otherwise the installation of shtns will fail.
-python3 -m pip install -e . jupyter matplotlib netcdf4
+# Make sure pip is recent enough to support dependency groups (25.1+).
+python -m pip install --upgrade pip
 
-# Optionally run Jupyter Lab and examine the provided notebooks.
-# This should open a web browser to Jupyter home page, and you can
-# select notebooks from the panel on the left of the screen.
+# Install the barotropic package (editable) and the notebook dependencies.
+python -m pip install -e . --group notebooks
+
+# Start Jupyter Lab.
 jupyter lab
 ```
 
-Once installation is complete you can take a look at the example notebooks to
-see how the model is used, and then try experimenting yourself. Start with the
-[1_idealized_test_case.ipynb](1_idealized_test_case.ipynb) notebook which explains
-in detail how a model is configured and run.
+If you can't upgrade pip to 25.1 or newer, install the notebook
+dependencies by name:
+
+```bash
+python -m pip install -e . jupyter matplotlib netcdf4
+```
+
+Notes:
+
+* `-e` installs the package in editable mode, so changes to the code under
+  `barotropic/` take effect without reinstalling. Restart the Jupyter kernel
+  to pick them up.
+* pip doesn't use `uv.lock`, so it installs the newest compatible versions of
+  the dependencies. These may differ from the versions the notebooks were
+  tested with.
+* If installation fails while building `shtns`, FFTW is usually missing or
+  can't be found. Check that it's installed (step 1).
 
 
-## Dependencies
+### Using the package without the notebooks
 
-The following packages need to be installed to use the software:
-
-* `numpy`
-* `shtns`
-* `xarray`
-
-If you are building the `shtns` package from source (e.g., installing with pip)
-it requires that [FFTW](https://fftw.org) is installed on your system first.
-
-To run all the notebooks you'll need some additional packages installed:
-
-* `jupyter`
-* `matplotlib`
-* `netcdf4`
+If you only want the model, `uv sync --no-default-groups` or
+`python -m pip install -e .` installs just the core dependencies (`numpy`,
+`scipy`, `shtns`, `xarray`).
 
 
 ## Model details
