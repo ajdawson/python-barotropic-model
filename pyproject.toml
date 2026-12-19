@@ -8,13 +8,12 @@ description = "A simple barotropic atmosphere model in Python"
 readme = { file = "README.md", content-type = "text/markdown" }
 license = "MIT"
 authors = [ { name = "Andrew Dawson", email = "ajdatm@gmail.com" } ]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 classifiers = [
   "Intended Audience :: Science/Research",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -25,7 +24,10 @@ dependencies = [ "numpy", "scipy", "shtns", "xarray" ]
 urls.repository = "https://github.com/ajdawson/python-barotropic-model"
 
 [dependency-groups]
-dev = [ "pytest" ]
+dev = [
+  "pytest",
+  "scipy-stubs>=1.17.1.5",
+]
 notebooks = [ "jupyter", "matplotlib", "netcdf4" ]
 
 [tool.setuptools]
@@ -40,6 +42,9 @@ default-groups = [ "dev", "notebooks" ]
 [tool.ruff]
 format.exclude = [ "docs/**/*.md" ]
 lint.isort.known-local-folder = [ "helpers", "make_adjoint_reference" ]
+
+[tool.ty]
+rules.unused-type-ignore-comment = "ignore"
 
 [tool.pytest]
 ini_options.pythonpath = [ "tests" ]

@@ -211,6 +211,7 @@ class VariationalCostFunction(ABC):
             monitored = _MonitoredMinimization(self, monitor)
             fun, callback = monitored.cost_and_grad, monitored.callback
 
+        # ty: ignore[no-matching-overload]
         result = minimize(
             fun=fun,
             x0=self.sphere.embed_spec_in_real(chi0),

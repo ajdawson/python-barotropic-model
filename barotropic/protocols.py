@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime as builtin_datetime
+from datetime import timedelta
 from typing import Any, Protocol
 
 
@@ -9,7 +10,7 @@ class AnyModelProtocol(Protocol):
     def dt(self) -> timedelta: ...
 
     @property
-    def datetime(self) -> datetime: ...
+    def datetime(self) -> builtin_datetime: ...
 
     @property
     def state(self) -> Any: ...
