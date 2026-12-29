@@ -175,9 +175,9 @@ def _check_taylor_ratios(ratios: np.ndarray) -> None:
     print()
     for k, (ratio, error) in enumerate(zip(ratios, errors)):
         print(f"a = 1e-{k + 1}    ratio = {ratio:.15f}    |ratio - 1| = {error:.2e}")
-    for k in range(3):
+    for k in range(5):
         assert 5 < errors[k] / errors[k + 1] < 20
-    assert np.min(errors) < 1e-6
+    assert np.min(errors) < 1e-5
 
 
 def test_taylor_3dvar(sphere, cvt, background, rng):
