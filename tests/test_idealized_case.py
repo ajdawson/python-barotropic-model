@@ -77,4 +77,4 @@ def test_barotropic_decay_gfdl():
     assert output["vrt_spec"].dims == ("time", "spec_index")
 
     # Check all data values are finite (and not NaN)
-    assert np.isfinite(output.notnull().all().to_dataarray()).all()
+    assert all(np.isfinite(output[v]).all() for v in output.data_vars)
