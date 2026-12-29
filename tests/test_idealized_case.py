@@ -69,7 +69,7 @@ def test_barotropic_decay_gfdl():
     assert output["l"].dims == ("spec_index",)
     assert output["m"].dims == ("spec_index",)
 
-    # Validate data varriable dims
+    # Validate data variable dims
     assert output["vrt_grid"].dims == ("time", "lat", "lon")
     assert output["psi_grid"].dims == ("time", "lat", "lon")
     assert output["u_grid"].dims == ("time", "lat", "lon")

@@ -124,7 +124,7 @@ class Sphere:
         self.inverse_laplacian *= radius**2
 
         _, theta = np.meshgrid(self.lon, self.lat)
-        #: The corilois parameter in grid space.
+        #: The Coriolis parameter in grid space.
         self.coriolis = 2.0 * omega * np.sin(theta)
 
         # Pre-compute the weights that define the inner products in grid and
