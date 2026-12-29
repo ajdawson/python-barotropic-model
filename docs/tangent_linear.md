@@ -17,30 +17,30 @@ The aim of this is to avoid hiding any details about the implementation.
 
 ### Line-by-line linearisation
 
-We can write one time step of the nonlinear model as $x_{k} = \mathcal{N}_k(x_{k-1})$.
-The TL step is its derivative (Jacobian) at the trajectory state $\bar x_{k-1}$:
+We can write one time step of the nonlinear model as $`x_{k} = \mathcal{N}_k(x_{k-1})`$.
+The TL step is its derivative (Jacobian) at the trajectory state $`\bar x_{k-1}`$:
 
-$$
-\delta x_{k} = \mathbf{M}_k\,\delta x_{k-1}, \qquad \mathbf{M}_k = \left.\frac{\partial\mathcal{N}_k}{\partial x}\right|_{\bar x_{k-1}}.
-$$
+```math
+\delta x_{k} = \mathbf{M}_k\,\delta x_{k-1}, \qquad \mathbf{M}_k = \left.\frac{\partial\mathcal{N}_k}{\partial x}\right|_{\bar x_{k-1}} \textrm{.}
+```
 
-The time step is a sequence of statements, so by the chain rule the TL is obtained one statement at a time, where each statement $y = N(x_1, x_2, \ldots)$ becomes
+The time step is a sequence of statements, so by the chain rule the TL is obtained one statement at a time, where each statement $`y = N(x_1, x_2, \ldots)`$ becomes
 
-$$
-\delta y = \sum_i \frac{\partial N}{\partial x_i}\bigg|_{\text{trajectory}} \delta x_i,
-$$
+```math
+\delta y = \sum_i \frac{\partial N}{\partial x_i}\bigg|_{\text{trajectory}} \delta x_i \textrm{,}
+```
 
 with the partial derivatives evaluated on the trajectory.
 Two cases cover the whole model:
 
-- **Linear statements.** If $N$ is linear, its derivative is $N$ itself, so the TL statement is the same statement applied to the perturbation. This holds for the transforms, the damping and the leapfrog time step.
-- **Products.** If $y = a\,b$ then $\delta y = \bar a\,\delta b + \delta a\,\bar b$ (the product rule), which needs the trajectory values $\bar a$ and $\bar b$.
+- **Linear statements.** If $`N`$ is linear, its derivative is $`N`$ itself, so the TL statement is the same statement applied to the perturbation. This holds for the transforms, the damping and the leapfrog time step.
+- **Products.** If $`y = a\,b`$ then $`\delta y = \bar a\,\delta b + \delta a\,\bar b`$ (the product rule), which needs the trajectory values $`\bar a`$ and $`\bar b`$.
 
 ### Naming
 
-TL variables have the nonlinear variable's name with a `d` (for $\delta$) prefix: `vrt_spec` → `dvrt_spec`, `u_grid` → `du_grid`, `dudt` → `ddudt`, and so on.
+TL variables have the nonlinear variable's name with a `d` (for $`\delta`$) prefix: `vrt_spec` → `dvrt_spec`, `u_grid` → `du_grid`, `dudt` → `ddudt`, and so on.
 Trajectory values are read from a `State` and written `traj.vrt_grid`, `traj.u_grid`, `traj.v_grid`.
-In equations, a bar marks a trajectory value (for example $\bar x$, $\bar\eta$, $\bar u$), not a time-filtered value as in [the nonlinear model description](model_description.md#f-time-integration-and-the-time-filter).
+In equations, a bar marks a trajectory value (for example $`\bar x`$, $`\bar\eta`$, $`\bar u`$), not a time-filtered value as in [the nonlinear model description](model_description.md#f-time-integration-and-the-time-filter).
 
 ### Active and passive variables
 
@@ -76,7 +76,7 @@ Everything else is as in [the nonlinear model description](model_description.md#
 traj = self.trajectory[self.datetime]
 ```
 
-The TL step at time $t$ is linearised about the nonlinear state at time $t$, so it looks up the trajectory state for the current `datetime`.
+The TL step at time $`t`$ is linearised about the nonlinear state at time $`t`$, so it looks up the trajectory state for the current `datetime`.
 See [trajectory requirements](#trajectory-requirements) for what the trajectory must contain.
 
 ### A: the absolute vorticity is passive
@@ -85,32 +85,32 @@ See [trajectory requirements](#trajectory-requirements) for what the trajectory 
 pv[:] = traj.vrt_grid + sphere.coriolis
 ```
 
-In the nonlinear model `pv` is $\eta = \zeta + f$, which depends on the state.
-Its perturbation is $\delta\eta = \delta\zeta + \delta f = \delta\zeta$, because $f$ is fixed.
-So the TL does not need a separate `dpv` variable: wherever $\delta\eta$ appears, the code uses `dvrt_grid` directly.
+In the nonlinear model `pv` is $`\eta = \zeta + f`$, which depends on the state.
+Its perturbation is $`\delta\eta = \delta\zeta + \delta f = \delta\zeta`$, because $`f`$ is fixed.
+So the TL does not need a separate `dpv` variable: wherever $`\delta\eta`$ appears, the code uses `dvrt_grid` directly.
 
-What the TL does need is the trajectory value $\bar\eta$, as a coefficient in the product rule for B and C.
+What the TL does need is the trajectory value $`\bar\eta`$, as a coefficient in the product rule for B and C.
 That is what `pv` holds in the TL: the same name and the same formula as the nonlinear model, but computed from `traj.vrt_grid`, so it is passive.
 
 ### B and C: the product rule
 
-Writing each variable as trajectory plus perturbation: $\eta = \bar\eta + \delta\zeta$, $u = \bar u + \delta u$, $v = \bar v + \delta v$, the nonlinear products in B and C expand to
+Writing each variable as trajectory plus perturbation: $`\eta = \bar\eta + \delta\zeta`$, $`u = \bar u + \delta u`$, $`v = \bar v + \delta v`$, the nonlinear products in B and C expand to
 
-$$
-\eta v = \bar\eta\,\bar v + \bar\eta\,\delta v + \delta\zeta\,\bar v + \delta\zeta\,\delta v,
-$$
+```math
+\eta v = \bar\eta\,\bar v + \bar\eta\,\delta v + \delta\zeta\,\bar v + \delta\zeta\,\delta v \textrm{,}
+```
 
-$$
--\eta u = -\bar\eta\,\bar u - \bar\eta\,\delta u - \delta\zeta\,\bar u - \delta\zeta\,\delta u.
-$$
+```math
+-\eta u = -\bar\eta\,\bar u - \bar\eta\,\delta u - \delta\zeta\,\bar u - \delta\zeta\,\delta u \textrm{.}
+```
 
 The first term of each is the trajectory value, and the last is second order in the perturbation.
 The TL keeps the terms that are first order:
 
-$$
+```math
 \delta(\eta v) = \delta\zeta\,\bar v + \bar\eta\,\delta v, \qquad
-\delta(-\eta u) = -\delta\zeta\,\bar u - \bar\eta\,\delta u,
-$$
+\delta(-\eta u) = -\delta\zeta\,\bar u - \bar\eta\,\delta u \textrm{,}
+```
 
 which in code is
 
@@ -119,7 +119,7 @@ ddudt[:] =  dvrt_grid * traj.v_grid + pv * dv_grid
 ddvdt[:] = -dvrt_grid * traj.u_grid - pv * du_grid
 ```
 
-The dropped terms $\delta\zeta\,\delta v$ and $-\delta\zeta\,\delta u$ are the only difference between one TL step and the difference of two nonlinear steps.
+The dropped terms $`\delta\zeta\,\delta v`$ and $`-\delta\zeta\,\delta u`$ are the only difference between one TL step and the difference of two nonlinear steps.
 
 
 ## What stays the same
@@ -131,12 +131,12 @@ The divergence in H is still the constant `zero_spec` because the perturbation i
 
 ### E: damping
 
-The damped tendency $\tilde g = (g - D_l\,x_p)/(1 + D_l\,\delta t)$ is linear in both $g$ and $x_p$, with $D_l$ depending only on the wavenumber and $\delta t$ only on the time step.
+The damped tendency $`\tilde g = (g - D_l\,x_p)/(1 + D_l\,\delta t)`$ is linear in both $`g`$ and $`x_p`$, with $`D_l`$ depending only on the wavenumber and $`\delta t`$ only on the time step.
 So the TL of `damping.apply` is `damping.apply` on the perturbation:
 
-$$
-\delta\tilde g = (\delta g - D_l\,\delta x_p)/(1 + D_l\,\delta t).
-$$
+```math
+\delta\tilde g = (\delta g - D_l\,\delta x_p)/(1 + D_l\,\delta t) \textrm{.}
+```
 
 The TL damps perturbations at the same rate as the nonlinear model damps the full field.
 
@@ -153,7 +153,7 @@ The TL uses `StepController3Level` and chooses `dt` or `2 * dt` exactly as the n
 
 ## Trajectory requirements
 
-The TL needs a trajectory state at the start of every step, at times $0, \Delta t, \ldots, (N-1)\Delta t$.
+The TL needs a trajectory state at the start of every step, at times $`0, \Delta t, \ldots, (N-1)\Delta t`$.
 `integration.run_with_history(model, run_time)` with the default `save_interval` (one time step) gives exactly this, keyed by `datetime`.
 If a state is missing, for example because a longer `save_interval` was used, the TL step fails with a `KeyError`.
 
@@ -175,19 +175,19 @@ The TL here was derived from the code, line by line ("discretise, then linearise
 The other route is to linearise the continuous equation and then discretise it ("linearise, then discretise").
 For this model the two routes give identical code.
 
-Linearising $\partial_t\zeta = -\nabla\cdot(\eta\,\mathbf{v})$ about $(\bar\zeta, \bar{\mathbf{v}})$ gives the analytical TL equation
+Linearising $`\partial_t\zeta = -\nabla\cdot(\eta\,\mathbf{v})`$ about $`(\bar\zeta, \bar{\mathbf{v}})`$ gives the analytical TL equation
 
-$$
+```math
 \frac{\partial\,\delta\zeta}{\partial t} = -\nabla\cdot\bigl(\bar\eta\,\delta\mathbf{v} + \delta\zeta\,\bar{\mathbf{v}}\bigr),
-\qquad \delta\mathbf{v} = \hat{\mathbf{r}}\times\nabla\delta\psi, \qquad \nabla^2\delta\psi = \delta\zeta.
-$$
+\qquad \delta\mathbf{v} = \hat{\mathbf{r}}\times\nabla\delta\psi, \qquad \nabla^2\delta\psi = \delta\zeta \textrm{.}
+```
 
 The perturbation damping term is the same linear hyperdiffusion as in the nonlinear equation.
 
 Solving this with the spectral transform method used for the nonlinear model:
 
-1. Compute $\delta\zeta$, $\delta u$ and $\delta v$ on the grid from the spectral perturbation (G and H, and the initialisation).
-2. Form the vector $\bigl(\bar\eta\,\delta v + \delta\zeta\,\bar v,\; -\bar\eta\,\delta u - \delta\zeta\,\bar u\bigr)$ pointwise on the grid (B and C).
+1. Compute $`\delta\zeta`$, $`\delta u`$ and $`\delta v`$ on the grid from the spectral perturbation (G and H, and the initialisation).
+2. Form the vector $`\bigl(\bar\eta\,\delta v + \delta\zeta\,\bar v,\; -\bar\eta\,\delta u - \delta\zeta\,\bar u\bigr)`$ pointwise on the grid (B and C).
 3. Take its curl with the vector analysis (D).
 4. Apply the implicit damping (E) and the leapfrog step with the time filter (F).
 
@@ -205,13 +205,13 @@ For example, a time scheme or filter that depends nonlinearly on the state, flux
 ## Testing
 
 The TL is checked with a Taylor test in `tests/test_tangent_linear.py::test_tangent_linear_taylor_test`.
-For an initial perturbation $\lambda\,\delta x$ it runs the nonlinear model from $\bar x + \lambda\,\delta x$ and the TL from $\lambda\,\delta x$ for 12 hours, and computes
+For an initial perturbation $`\lambda\,\delta x`$ it runs the nonlinear model from $`\bar x + \lambda\,\delta x`$ and the TL from $`\lambda\,\delta x`$ for 12 hours, and computes
 
-$$
-R(\lambda) = \frac{\lVert \mathcal{N}(\bar x + \lambda\,\delta x) - \mathcal{N}(\bar x) \rVert}{\lVert \mathbf{M}\,\lambda\,\delta x \rVert}.
-$$
+```math
+R(\lambda) = \frac{\lVert \mathcal{N}(\bar x + \lambda\,\delta x) - \mathcal{N}(\bar x) \rVert}{\lVert \mathbf{M}\,\lambda\,\delta x \rVert} \textrm{.}
+```
 
-If the TL is correct, $R - 1 = O(\lambda)$, because the difference between the nonlinear difference and the TL is second order.
-The test checks that $R$ is within $10^{-9}$ of 1 at $\lambda = 10^{-6}$, and that $|R - 1|$ falls by roughly a factor of 10 for each factor of 10 in $\lambda$.
+If the TL is correct, $`R - 1 = O(\lambda)`$, because the difference between the nonlinear difference and the TL is second order.
+The test checks that $`R`$ is within $`10^{-9}`$ of 1 at $`\lambda = 10^{-6}`$, and that $`|R - 1|`$ falls by roughly a factor of 10 for each factor of 10 in $`\lambda`$.
 
 D, E, F, G and H are not tested separately for the TL, because they are the same code as in the nonlinear model.

@@ -41,17 +41,17 @@ followed by `step_controller.advance()` and `datetime += self.dt`.
 
 Writing the step as a product of linear operators applied right to left,
 
-$$
-\mathbf{M} = \mathbf{H}\,\mathbf{G}\,\mathbf{F}\,\mathbf{E}\,\mathbf{D}\,\mathbf{C}\,\mathbf{B},
-$$
+```math
+\mathbf{M} = \mathbf{H} \mathbf{G} \mathbf{F} \mathbf{E} \mathbf{D} \mathbf{C} \mathbf{B} \textrm{,}
+```
 
 the adjoint of a product is the product of the adjoints in reverse order:
 
-$$
-\mathbf{M}^* = \mathbf{B}^*\,\mathbf{C}^*\,\mathbf{D}^*\,\mathbf{E}^*\,\mathbf{F}^*\,\mathbf{G}^*\,\mathbf{H}^*.
-$$
+```math
+\mathbf{M}^* = \mathbf{B}^* \mathbf{C}^* \mathbf{D}^* \mathbf{E}^* \mathbf{F}^* \mathbf{G}^* \mathbf{H}^* \textrm{.}
+```
 
-Read right to left, this means `adjoint_step` applies $\mathbf{H}^*$ first and $\mathbf{B}^*$ last.
+Read right to left, this means `adjoint_step` applies $`\mathbf{H}^*`$ first and $`\mathbf{B}^*`$ last.
 It also undoes the bookkeeping at the end of the TL step first: `datetime -= self.dt` and `step_controller.retreat()` come at the start of `adjoint_step`.
 A has no adjoint (see [A: the absolute vorticity](#a-the-absolute-vorticity)).
 
@@ -66,19 +66,19 @@ In the adjoint they are used exactly as they are in the TL, so the adjoint model
 
 ### Inner products
 
-An adjoint is always defined with respect to inner products: $\mathbf{L}^*$ is the adjoint of $\mathbf{L}$ if
+An adjoint is always defined with respect to inner products: $`\mathbf{L}^*`$ is the adjoint of $`\mathbf{L}`$ if
 
-$$
-\langle \mathbf{L}\,x,\; y \rangle_Y = \langle x,\; \mathbf{L}^*\, y \rangle_X
-$$
+```math
+\langle \mathbf{L}\,x,\; y \rangle_Y = \langle x,\; \mathbf{L}^*\, y \rangle_X \textrm{,}
+```
 
-for all $x$ and $y$.
+for all $`x`$ and $`y`$.
 The model uses two inner products, both defined on `Sphere`:
 
-- Grid space (`grid_inner_product`): $\langle f, g \rangle_{\mathrm{G}} = \sum_{ij} w_{ij}\, f_{ij}\, g_{ij}$, where $w_{ij}$ are the area weights (`sphere.area_weights`). For a pair of fields such as $(u, v)$ the inner product is the sum over both components.
-- Spectral space (`spectral_inner_product`): $\langle x, y \rangle_{\mathrm{S}} = \mathrm{Re} \sum_k \mu_k\, x_k\, \overline{y_k}$, where $\mu_k = 1$ for $m = 0$ and $\mu_k = 2$ for $m > 0$, because each stored $m > 0$ coefficient stands for both the $+m$ and $-m$ modes.
+- Grid space (`grid_inner_product`): $`\langle f, g \rangle_{\mathrm{G}} = \sum_{ij} w_{ij}\, f_{ij}\, g_{ij}`$, where $`w_{ij}`$ are the area weights (`sphere.area_weights`). For a pair of fields such as $`(u, v)`$ the inner product is the sum over both components.
+- Spectral space (`spectral_inner_product`): $`\langle x, y \rangle_{\mathrm{S}} = \mathrm{Re} \sum_k \mu_k\, x_k\, \overline{y_k}`$, where $`\mu_k = 1`$ for $`m = 0`$ and $`\mu_k = 2`$ for $`m > 0`$, because each stored $`m > 0`$ coefficient stands for both the $`+m`$ and $`-m`$ modes.
 
-Both are the $L^2$ inner product of fields on the unit sphere, and by Parseval's relation they agree for fields that are related by the transforms.
+Both are the $`L^2`$ inner product of fields on the unit sphere, and by Parseval's relation they agree for fields that are related by the transforms.
 
 The matrix transposes used throughout this document give the adjoint with respect to these inner products, and not only with respect to the plain dot product, because every operator in the model falls into one of three groups:
 
@@ -97,7 +97,7 @@ Transposing that matrix gives three common patterns:
 
 **Overwrite.** The TL statement `y = a * x` replaces the old value of `y`:
 
-$$
+```math
 \begin{pmatrix} x \\ y \end{pmatrix}_{\mathrm{new}}
 =
 \begin{pmatrix} 1 & 0 \\ a & 0 \end{pmatrix}
@@ -106,8 +106,8 @@ $$
 \begin{pmatrix} \mathrm{adj\_x} \\ \mathrm{adj\_y} \end{pmatrix}_{\mathrm{new}}
 =
 \begin{pmatrix} 1 & a \\ 0 & 0 \end{pmatrix}
-\begin{pmatrix} \mathrm{adj\_x} \\ \mathrm{adj\_y} \end{pmatrix}
-$$
+\begin{pmatrix} \mathrm{adj\_x} \\ \mathrm{adj\_y} \end{pmatrix} \textrm{,}
+```
 
 ```python
 adj_x += a * adj_y
@@ -119,17 +119,17 @@ The adjoint of a variable that is overwritten is *reset to zero* after it has be
 
 **Increment.** The TL statement `y += a * x` keeps the old value of `y`:
 
-$$
+```math
 \begin{pmatrix} 1 & 0 \\ a & 1 \end{pmatrix}
 \quad\Longrightarrow\quad
-\begin{pmatrix} 1 & a \\ 0 & 1 \end{pmatrix}
-$$
+\begin{pmatrix} 1 & a \\ 0 & 1 \end{pmatrix} \textrm{,}
+```
 
 ```python
 adj_x += a * adj_y   # adj_y is unchanged
 ```
 
-**Scale in place.** The TL statement `x *= a` is a $1 \times 1$ matrix and its adjoint is `adj_x *= a`.
+**Scale in place.** The TL statement `x *= a` is a $`1 \times 1`$ matrix and its adjoint is `adj_x *= a`.
 
 **Delayed reset.** The code rarely writes `adj_y = 0` explicitly.
 If an adjoint variable is reset to zero and the next statement that writes to it is an accumulation, the two can be combined into a single assignment: `adj_y = 0` followed by `adj_y += expr` is just `adj_y = expr`.
@@ -148,11 +148,11 @@ Both are described for the forward models in [the nonlinear model document](mode
 
 ### Two time levels in three roles
 
-`dvrt_spec` has two storage slots, but each step involves three time levels, $x_p$, $x_c$ and $x_f$ (see [storage of the time levels](model_description.md#storage-of-the-time-levels)).
+`dvrt_spec` has two storage slots, but each step involves three time levels, $`x_p`$, $`x_c`$ and $`x_f`$ (see [storage of the time levels](model_description.md#storage-of-the-time-levels)).
 So a slot holds different time levels at different points in the step:
 
-- Leapfrog step: the shared `previous`/`future` slot holds $x_p$ until F overwrites it with $x_f$.
-- Euler step: `previous` and `current` are the same slot, holding $x_c$. The `future` slot holds an old value $x_{\mathrm{old}}$ that is overwritten without being read.
+- Leapfrog step: the shared `previous`/`future` slot holds $`x_p`$ until F overwrites it with $`x_f`$.
+- Euler step: `previous` and `current` are the same slot, holding $`x_c`$. The `future` slot holds an old value $`x_{\mathrm{old}}`$ that is overwritten without being read.
 
 In the forward models this is harmless, because `leapfrog` reads every value before overwriting it.
 The adjoint rules in [from matrices to code](#from-matrices-to-code) apply to arrays, though, and not to time levels.
@@ -160,16 +160,16 @@ An adjoint slot holds the adjoint of whatever the TL slot holds at the matching 
 
 | Step | Slot | TL, F: before → after | Adjoint, F*: before → after |
 | ---- | ---- | --------------------- | --------------------------- |
-| Leapfrog | `previous` = `future` | $x_p$ → $x_f$ | adj $x_f$ → adj $x_p$ |
-| Leapfrog | `current` | $x_c$ → $x_c'$ | adj $x_c'$ → adj $x_c$ |
-| Euler | `previous` = `current` | $x_c$ → $x_c'$ | adj $x_c'$ → adj $x_c$ |
-| Euler | `future` | $x_{\mathrm{old}}$ → $x_f$ | adj $x_f$ → 0 |
+| Leapfrog | `previous` = `future` | $`x_p`$ → $`x_f`$ | adj $`x_f`$ → adj $`x_p`$ |
+| Leapfrog | `current` | $`x_c`$ → $`x_c'`$ | adj $`x_c'`$ → adj $`x_c`$ |
+| Euler | `previous` = `current` | $`x_c`$ → $`x_c'`$ | adj $`x_c'`$ → adj $`x_c`$ |
+| Euler | `future` | $`x_{\mathrm{old}}`$ → $`x_f`$ | adj $`x_f`$ → 0 |
 
 This has three consequences, handled in F* and E*:
 
-1. **Leapfrog:** F* must turn adj $x_f$ into adj $x_p$ in place, in the same slot.
-2. **Euler:** $x_p$ and $x_c$ are one value used in two places (the time step and the filter), so its adjoint is the *sum* of the two contributions. $x_{\mathrm{old}}$ never affects the result, so its adjoint is *zero*. Treating the three time levels as separate variables, as in the leapfrog case, would get both of these wrong.
-3. **E\*** comes after F* and reads `adj_dvrt_spec[previous]`. It relies on F* having already put adj $x_p$ in that slot (or adj $x_c$ in the Euler step).
+1. **Leapfrog:** F* must turn adj $`x_f`$ into adj $`x_p`$ in place, in the same slot.
+2. **Euler:** $`x_p`$ and $`x_c`$ are one value used in two places (the time step and the filter), so its adjoint is the *sum* of the two contributions. $`x_{\mathrm{old}}`$ never affects the result, so its adjoint is *zero*. Treating the three time levels as separate variables, as in the leapfrog case, would get both of these wrong.
+3. **E\*** comes after F* and reads `adj_dvrt_spec[previous]`. It relies on F* having already put adj $`x_p`$ in that slot (or adj $`x_c`$ in the Euler step).
 
 How the slots change roles *between* adjoint steps is described in [what the two adjoint slots hold](#what-the-two-adjoint-slots-hold).
 
@@ -178,9 +178,9 @@ How the slots change roles *between* adjoint steps is described in [what the two
 B and C read `dvrt_grid`, `du_grid` and `dv_grid`, which were computed by G and H at the end of the previous step, or by the initialisation before the first step (see [grid fields carried between steps](model_description.md#grid-fields-carried-between-steps)).
 
 In the adjoint the arrows of that data flow reverse.
-Adjoint step $k$ (the adjoint of TL step $k$) ends with B*/C*, which compute `adj_dvrt_grid`, `adj_du_grid` and `adj_dv_grid`.
-These are the adjoints of the grid fields that TL step $k$ read, which TL step $k-1$ wrote.
-So they are kept in memory and used by H*/G* at the *start* of adjoint step $k-1$.
+Adjoint step $`k`$ (the adjoint of TL step $`k`$) ends with B*/C*, which compute `adj_dvrt_grid`, `adj_du_grid` and `adj_dv_grid`.
+These are the adjoints of the grid fields that TL step $`k`$ read, which TL step $`k-1`$ wrote.
+So they are kept in memory and used by H*/G* at the *start* of adjoint step $`k-1`$.
 
 This explains three features of `adjoint.Model`:
 
@@ -193,12 +193,12 @@ This explains three features of `adjoint.Model`:
 
 ### Step controller
 
-The forward models use `StepController3Level`, whose indices after $k$ advances are `(0, 0, 1)` for $k = 0$, `(0, 1, 0)` for odd $k$ and `(1, 0, 1)` for even $k \ge 2$ (see the table in [step controller](model_description.md#step-controller)).
-TL step $k$ uses the indices *before* its advance, which are the indices after $k-1$ advances.
-The adjoint must use the same indices for the adjoint of step $k$:
+The forward models use `StepController3Level`, whose indices after $`k`$ advances are `(0, 0, 1)` for $`k = 0`$, `(0, 1, 0)` for odd $`k`$ and `(1, 0, 1)` for even $`k \ge 2`$ (see the table in [step controller](model_description.md#step-controller)).
+TL step $`k`$ uses the indices *before* its advance, which are the indices after $`k-1`$ advances.
+The adjoint must use the same indices for the adjoint of step $`k`$:
 
-- `AdjointStepController(N)` starts with the indices after $N$ advances, based on whether $N$ is odd or even. These are the indices the TL model has when it finishes, so `adj_dvrt_spec[current]` is the slot holding the final TL state.
-- `retreat()` undoes one `advance()`. It decreases `step` and sets `current, future = previous, current`. Then `previous = future` for a leapfrog step, or `previous = current` if the step being reversed is the first (Euler) step (`step == 0`). Check against the forward indices: retreating from `(1, 0, 1)` gives `(0, 1, 0)`, retreating from `(0, 1, 0)` with `step` becoming $\ge 1$ gives `(1, 0, 1)`, and retreating with `step` becoming 0 gives `(0, 0, 1)`.
+- `AdjointStepController(N)` starts with the indices after $`N`$ advances, based on whether $`N`$ is odd or even. These are the indices the TL model has when it finishes, so `adj_dvrt_spec[current]` is the slot holding the final TL state.
+- `retreat()` undoes one `advance()`. It decreases `step` and sets `current, future = previous, current`. Then `previous = future` for a leapfrog step, or `previous = current` if the step being reversed is the first (Euler) step (`step == 0`). Check against the forward indices: retreating from `(1, 0, 1)` gives `(0, 1, 0)`, retreating from `(0, 1, 0)` with `step` becoming $`\ge 1`$ gives `(1, 0, 1)`, and retreating with `step` becoming 0 gives `(0, 0, 1)`.
 
 The TL step advances at its end, so the adjoint step retreats at its start.
 After `retreat()`, `previous, current, future` are exactly the indices used by the TL step being reversed, so each adjoint statement can use the same index names as the TL statement it comes from.
@@ -206,16 +206,16 @@ The time step length is chosen the same way as in the TL: `dt` for the Euler ste
 
 ### Time and the trajectory
 
-TL step $k$ reads the trajectory at time $(k-1)\Delta t$, before incrementing `datetime`.
+TL step $`k`$ reads the trajectory at time $`(k-1)\Delta t`$, before incrementing `datetime`.
 The adjoint decrements `datetime` first and then reads `self.trajectory[self.datetime]`, so it uses the same trajectory state, and therefore the same `pv`, as the TL step it reverses.
-The adjoint model starts at `start_time` $= N\Delta t$ and refuses to step once `datetime` reaches `reference_datetime`.
+The adjoint model starts at `start_time` $`= N\Delta t`$ and refuses to step once `datetime` reaches `reference_datetime`.
 
 ### What the two adjoint slots hold
 
-At the end of adjoint step $k$, `adj_dvrt_spec[current]` and `adj_dvrt_spec[previous]` hold the adjoints of the inputs $x_c$ and $x_p$ of TL step $k$ (when the two are different slots).
-In TL step $k-1$ these same values were outputs: $x_c$ of step $k$ is the unfiltered future state $x_f$ of step $k-1$, and $x_p$ of step $k$ is the filtered current state of step $k-1$.
-After the next `retreat()`, the slot that was `current` becomes `future` and the slot that was `previous` becomes `current`, so the values are in the right places for F* of step $k-1$.
-The contribution through the grid fields that TL step $k-1$ computed from $x_c$ of step $k$ is not yet included: it is held in `adj_dvrt_grid`, `adj_du_grid` and `adj_dv_grid`, and is only added to the spectral slot by H*/G* at the start of adjoint step $k-1$ (see [grid fields carried between steps](#grid-fields-carried-between-steps)).
+At the end of adjoint step $`k`$, `adj_dvrt_spec[current]` and `adj_dvrt_spec[previous]` hold the adjoints of the inputs $`x_c`$ and $`x_p`$ of TL step $`k`$ (when the two are different slots).
+In TL step $`k-1`$ these same values were outputs: $`x_c`$ of step $`k`$ is the unfiltered future state $`x_f`$ of step $`k-1`$, and $`x_p`$ of step $`k`$ is the filtered current state of step $`k-1`$.
+After the next `retreat()`, the slot that was `current` becomes `future` and the slot that was `previous` becomes `current`, so the values are in the right places for F* of step $`k-1`$.
+The contribution through the grid fields that TL step $`k-1`$ computed from $`x_c`$ of step $`k`$ is not yet included: it is held in `adj_dvrt_grid`, `adj_du_grid` and `adj_dv_grid`, and is only added to the spectral slot by H*/G* at the start of adjoint step $`k-1`$ (see [grid fields carried between steps](#grid-fields-carried-between-steps)).
 The `state` property therefore returns `adj_dvrt_spec[current]` plus the result of applying H* and G* to the adjoint grid fields, without changing any of the arrays.
 This is the complete adjoint of the unfiltered state at the current time.
 
@@ -270,21 +270,21 @@ G and H are additional uses of the same TL value, so their adjoints are added on
 ### F*: adjoint of the leapfrog step and time filter
 
 This is the most involved operator, because of the Robert–Asselin filter and the two-slot storage.
-Write $x_p$, $x_c$ for the TL state at the previous and current time (inputs), $g$ for `ddvrtdt`, $e$ for the filter coefficient, and $\delta t$ for the `dt` passed to `leapfrog` ($\Delta t$ for the Euler step, $2\Delta t$ for leapfrog steps).
-The outputs are the new state $x_f$ and the filtered current state $x_c'$.
+Write $`x_p`$, $`x_c`$ for the TL state at the previous and current time (inputs), $`g`$ for `ddvrtdt`, $`e`$ for the filter coefficient, and $`\delta t`$ for the `dt` passed to `leapfrog` ($`\Delta t`$ for the Euler step, $`2\Delta t`$ for leapfrog steps).
+The outputs are the new state $`x_f`$ and the filtered current state $`x_c'`$.
 
-As described in [time integration and the time filter](model_description.md#f-time-integration-and-the-time-filter) (where the filtered value is written $\bar x_c$), the TL step computes
+As described in [time integration and the time filter](model_description.md#f-time-integration-and-the-time-filter) (where the filtered value is written $`\bar x_c`$), the TL step computes
 
-$$
+```math
 x_f = x_p + \delta t\, g, \qquad
-x_c' = x_c + e\,(x_p - 2x_c + x_f).
-$$
+x_c' = x_c + e\,(x_p - 2x_c + x_f) \textrm{.}
+```
 
-Substituting $x_f$ into the filter gives each output in terms of the inputs:
+Substituting $`x_f`$ into the filter gives each output in terms of the inputs:
 
-$$
-x_c' = (1 - 2e)\,x_c + 2e\,x_p + e\,\delta t\, g.
-$$
+```math
+x_c' = (1 - 2e)\,x_c + 2e\,x_p + e\,\delta t\, g \textrm{.}
+```
 
 The leapfrog acts independently on each spectral coefficient with real coefficients, so the plain transpose is the adjoint (group 2 above).
 
@@ -298,21 +298,21 @@ x[future] = x[previous] + dt_s * dxdt   # same slot as x[previous]
 x[current] += e * x[future]
 ```
 
-As a matrix, from the inputs $(x_p, x_c, g)$ to the outputs $(x_f, x_c')$:
+As a matrix, from the inputs $`(x_p, x_c, g)`$ to the outputs $`(x_f, x_c')`$:
 
-$$
+```math
 \begin{pmatrix} x_f \\ x_c' \end{pmatrix}
 =
 \begin{pmatrix}
   1  & 0      & \delta t \\
   2e & 1 - 2e & e\,\delta t
 \end{pmatrix}
-\begin{pmatrix} x_p \\ x_c \\ g \end{pmatrix}.
-$$
+\begin{pmatrix} x_p \\ x_c \\ g \end{pmatrix} \textrm{.}
+```
 
 The transpose is
 
-$$
+```math
 \begin{pmatrix} \mathrm{adj\_}x_p \\ \mathrm{adj\_}x_c \\ \mathrm{adj\_}g \end{pmatrix}
 =
 \begin{pmatrix}
@@ -320,12 +320,12 @@ $$
   0        & 1 - 2e \\
   \delta t & e\,\delta t
 \end{pmatrix}
-\begin{pmatrix} \mathrm{adj\_}x_f \\ \mathrm{adj\_}x_c' \end{pmatrix}.
-$$
+\begin{pmatrix} \mathrm{adj\_}x_f \\ \mathrm{adj\_}x_c' \end{pmatrix} \textrm{.}
+```
 
-On entry to `leapfrog_adjoint`, `x[future]` holds $\mathrm{adj\_}x_f$ and `x[current]` holds $\mathrm{adj\_}x_c'$.
-On exit the same slots must hold $\mathrm{adj\_}x_p$ (in `x[previous]`, which is `x[future]`) and $\mathrm{adj\_}x_c$ (in `x[current]`).
-Because $x_f$ overwrote $x_p$ in the TL, the adjoint slot changes meaning from $\mathrm{adj\_}x_f$ to $\mathrm{adj\_}x_p$.
+On entry to `leapfrog_adjoint`, `x[future]` holds $`\mathrm{adj\_}x_f`$ and `x[current]` holds $`\mathrm{adj\_}x_c'`$.
+On exit the same slots must hold $`\mathrm{adj\_}x_p`$ (in `x[previous]`, which is `x[future]`) and $`\mathrm{adj\_}x_c`$ (in `x[current]`).
+Because $`x_f`$ overwrote $`x_p`$ in the TL, the adjoint slot changes meaning from $`\mathrm{adj\_}x_f`$ to $`\mathrm{adj\_}x_p`$.
 The code is:
 
 ```python
@@ -349,11 +349,11 @@ x[future] = x[previous] + dt_s * dxdt   # previous is the same slot as current
 x[current] += e * (x[previous] - 2 * x[current] + x[future])
 ```
 
-Here $x_p$ and $x_c$ are the same variable, so call it $x_c$.
-The `future` slot holds an old value $x_{\mathrm{old}}$ that is overwritten without being read.
-Substituting gives $x_c' = x_c + e\,(x_f - x_c) = x_c + e\,\delta t\, g$, and the matrix from $(x_c, x_{\mathrm{old}}, g)$ to $(x_f, x_c')$ is
+Here $`x_p`$ and $`x_c`$ are the same variable, so call it $`x_c`$.
+The `future` slot holds an old value $`x_{\mathrm{old}}`$ that is overwritten without being read.
+Substituting gives $`x_c' = x_c + e\,(x_f - x_c) = x_c + e\,\delta t\, g`$, and the matrix from $`(x_c, x_{\mathrm{old}}, g)`$ to $`(x_f, x_c')`$ is
 
-$$
+```math
 \begin{pmatrix} x_f \\ x_c' \end{pmatrix}
 =
 \begin{pmatrix}
@@ -369,8 +369,8 @@ $$
   0        & 0 \\
   \delta t & e\,\delta t
 \end{pmatrix}
-\begin{pmatrix} \mathrm{adj\_}x_f \\ \mathrm{adj\_}x_c' \end{pmatrix}.
-$$
+\begin{pmatrix} \mathrm{adj\_}x_f \\ \mathrm{adj\_}x_c' \end{pmatrix} \textrm{.}
+```
 
 The code reuses the three leapfrog lines and then adds a correction:
 
@@ -382,34 +382,34 @@ x[current] += x[future]                              # x_p and x_c are the same 
 x[future] = 0                                        # x_old was overwritten: zero
 ```
 
-The first three lines treat $x_p$ and $x_c$ as if they were separate, using the general matrix.
-Because they are the same variable, its adjoint is the sum of the two: $(1 - 2e)\,\mathrm{adj\_}x_c' + \mathrm{adj\_}x_f + 2e\,\mathrm{adj\_}x_c' = \mathrm{adj\_}x_f + \mathrm{adj\_}x_c'$, matching the transpose above.
+The first three lines treat $`x_p`$ and $`x_c`$ as if they were separate, using the general matrix.
+Because they are the same variable, its adjoint is the sum of the two: $`(1 - 2e)\,\mathrm{adj\_}x_c' + \mathrm{adj\_}x_f + 2e\,\mathrm{adj\_}x_c' = \mathrm{adj\_}x_f + \mathrm{adj\_}x_c'`$, matching the transpose above.
 The `future` slot's old value had no effect on the output, so its adjoint is zero.
 
 #### Cross-check by reversing statements
 
 The leapfrog adjoint can also be derived by applying the [rules](#from-matrices-to-code) to the three TL statements in reverse order, keeping track of slots instead of time levels.
-Let `s` be the shared `previous`/`future` slot and `c` the `current` slot, and let $a_s$, $a_c$, $a_g$ be the adjoint values.
+Let `s` be the shared `previous`/`future` slot and `c` the `current` slot, and let $`a_s`$, $`a_c`$, $`a_g`$ be the adjoint values.
 
-1. `x[c] += e * x[s]` (increment): $a_s \mathrel{+}= e\, a_c$.
-2. `x[s] = x[s] + dt * g`, which is `x[s] += dt * g` (increment): $a_g \mathrel{+}= \delta t\, a_s$.
-3. `x[c] = (1 - 2e) * x[c] + e * x[s]` (scale and increment): $a_s \mathrel{+}= e\, a_c$, then $a_c \mathrel{*}= (1 - 2e)$.
+1. `x[c] += e * x[s]` (increment): $`a_s \mathrel{+}= e\, a_c`$.
+2. `x[s] = x[s] + dt * g`, which is `x[s] += dt * g` (increment): $`a_g \mathrel{+}= \delta t\, a_s`$.
+3. `x[c] = (1 - 2e) * x[c] + e * x[s]` (scale and increment): $`a_s \mathrel{+}= e\, a_c`$, then $`a_c \mathrel{*}= (1 - 2e)`$.
 
-Starting from $a_g = 0$, this gives $a_g = \delta t\,(a_s + e\,a_c) = \delta t\, a_s + e\,\delta t\, a_c$ and $a_s \to a_s + 2e\, a_c$, the same as the matrix derivation.
+Starting from $`a_g = 0`$, this gives $`a_g = \delta t\,(a_s + e\,a_c) = \delta t\, a_s + e\,\delta t\, a_c$ and $a_s \to a_s + 2e\, a_c`$, the same as the matrix derivation.
 Here the change of meaning of slot `s` happens without any special treatment.
 
 ### E*: adjoint of the spectral damping
 
-TL (`SpectralDamping.apply`), applied before F, with $D_l$ the damping rate and $c_l = 1/(1 + D_l\,\delta t)$ (written $D$ and $c$ below, dropping the subscript):
+TL (`SpectralDamping.apply`), applied before F, with $`D_l`$ the damping rate and $`c_l = 1/(1 + D_l\,\delta t)`$ (written $`D`$ and $`c`$ below, dropping the subscript):
 
 ```python
 ddvrtdt[:] = c * (ddvrtdt - D * dvrt_spec[previous])
 ```
 
-This reads $x_p$ = `dvrt_spec[previous]` and updates $g$ = `ddvrtdt` in place.
-For each coefficient, as a matrix on $(x_p, g)$:
+This reads $`x_p`$ = `dvrt_spec[previous]` and updates $`g`$ = `ddvrtdt` in place.
+For each coefficient, as a matrix on $`(x_p, g)`$:
 
-$$
+```math
 \begin{pmatrix} x_p \\ g \end{pmatrix}_{\mathrm{new}}
 =
 \begin{pmatrix} 1 & 0 \\ -c\,D & c \end{pmatrix}
@@ -418,10 +418,10 @@ $$
 \begin{pmatrix} \mathrm{adj\_}x_p \\ \mathrm{adj\_}g \end{pmatrix}_{\mathrm{new}}
 =
 \begin{pmatrix} 1 & -c\,D \\ 0 & c \end{pmatrix}
-\begin{pmatrix} \mathrm{adj\_}x_p \\ \mathrm{adj\_}g \end{pmatrix}.
-$$
+\begin{pmatrix} \mathrm{adj\_}x_p \\ \mathrm{adj\_}g \end{pmatrix} \textrm{.}
+```
 
-$c$ and $D$ are real and diagonal in spectral space, so the transpose is the adjoint.
+$`c`$ and $`D`$ are real and diagonal in spectral space, so the transpose is the adjoint.
 In `SpectralDamping.apply_adjoint`:
 
 ```python
@@ -429,14 +429,14 @@ adj_spectral_field[:] -= coeff * self.damping * adj_spectral_field_tendency
 adj_spectral_field_tendency[:] = coeff * adj_spectral_field_tendency
 ```
 
-The update of $\mathrm{adj\_}x_p$ comes first because it needs the old $\mathrm{adj\_}g$.
-The update is `-=` (an accumulation): $x_p$ is also used by F, so its adjoint already holds the contribution from F*.
+The update of $`\mathrm{adj\_}x_p`$ comes first because it needs the old $`\mathrm{adj\_}g`$.
+The update is `-=` (an accumulation): $`x_p`$ is also used by F, so its adjoint already holds the contribution from F*.
 
 `adjoint_step` calls this with `adj_dvrt_spec[previous]`.
-E comes before F in the TL, so E* comes after F*, and by then the slot `previous` holds $\mathrm{adj\_}x_p$:
+E comes before F in the TL, so E* comes after F*, and by then the slot `previous` holds $`\mathrm{adj\_}x_p`$:
 
-- Leapfrog: F* has just turned the shared slot from $\mathrm{adj\_}x_f$ into $\mathrm{adj\_}x_p$.
-- Euler: `previous` is the `current` slot, which now holds the adjoint of $x_c$ (which is $x_p$).
+- Leapfrog: F* has just turned the shared slot from $`\mathrm{adj\_}x_f`$ into $`\mathrm{adj\_}x_p`$.
+- Euler: `previous` is the `current` slot, which now holds the adjoint of $`x_c`$ (which is $`x_p`$).
 
 E* uses the same `dt` as E, so `coeff` is the same.
 If the model has no damping, both E and E* are skipped.
@@ -468,10 +468,10 @@ ddudt[:] =  dvrt_grid * traj.v_grid + pv * dv_grid
 ddvdt[:] = -dvrt_grid * traj.u_grid - pv * du_grid
 ```
 
-These are the linearisation of the products $\eta v$ and $-\eta u$, derived in [the TL document](tangent_linear.md#b-and-c-the-product-rule).
+These are the linearisation of the products $`\eta v`$ and $`-\eta u`$, derived in [the TL document](tangent_linear.md#b-and-c-the-product-rule).
 C and B are independent of each other (neither reads what the other writes), so they can be treated together as one matrix, the same matrix as in the TL derivation:
 
-$$
+```math
 \begin{pmatrix}
   \mathrm{ddudt} \\
   \mathrm{ddvdt}
@@ -485,12 +485,12 @@ $$
   \mathrm{dvrt\_grid} \\
   \mathrm{du\_grid} \\
   \mathrm{dv\_grid} \\
-\end{pmatrix}
-$$
+\end{pmatrix} \textrm{.}
+```
 
 Each entry is a pointwise multiplication by a real grid field, so it is self-adjoint and the transpose is the adjoint:
 
-$$
+```math
 \begin{pmatrix}
   \mathrm{adj\_dvrt\_grid} \\
   \mathrm{adj\_du\_grid} \\
@@ -505,8 +505,8 @@ $$
 \begin{pmatrix}
   \mathrm{adj\_ddudt} \\
   \mathrm{adj\_ddvdt} \\
-\end{pmatrix}
-$$
+\end{pmatrix} \textrm{.}
+```
 
 This results in the adjoint equations:
 
@@ -545,17 +545,17 @@ The adjoint model computes `pv` with the same line, at the same trajectory time,
 
 ### Initialisation
 
-The adjoint model is started with the gradient of some scalar function $J$ (for example a cost function or a norm) with respect to the final TL state.
+The adjoint model is started with the gradient of some scalar function $`J`$ (for example a cost function or a norm) with respect to the final TL state.
 
-`initialize_spec(adj_forcing)` copies the gradient with respect to the spectral state $x_N$ into `adj_dvrt_spec[current]`.
-This is the slot that holds $x_N$ in the TL after $N$ steps.
+`initialize_spec(adj_forcing)` copies the gradient with respect to the spectral state $`x_N`$ into `adj_dvrt_spec[current]`.
+This is the slot that holds $`x_N`$ in the TL after $`N`$ steps.
 
 `initialize_grid(adj_forcing)` takes the gradient with respect to the grid vorticity of the final state.
-The TL output in grid space is $\zeta_N = \mathbf{S}\,x_N$ (this is what `PerturbationState.from_spec` computes), so by the chain rule
+The TL output in grid space is $`\zeta_N = \mathbf{S}\,x_N`$ (this is what `PerturbationState.from_spec` computes), so by the chain rule
 
-$$
-\mathrm{adj\_}x_N = \mathbf{S}^*\,\mathrm{adj\_}\zeta_N = \mathbf{A}_s\,\mathrm{adj\_}\zeta_N.
-$$
+```math
+\mathrm{adj\_}x_N = \mathbf{S}^*\,\mathrm{adj\_}\zeta_N = \mathbf{A}_s\,\mathrm{adj\_}\zeta_N \textrm{.}
+```
 
 The code calls `sphere.spec_to_grid_adjoint` to arrive at the spectral forcing.
 
@@ -563,21 +563,21 @@ The other adjoint arrays start at zero (see [grid fields carried between steps](
 
 ### Forcing at intermediate times
 
-If $J$ also depends on the TL state at an intermediate time $t_k$, that state is used twice in the TL: by the later steps and by $J$.
-The adjoint of using a value twice is the sum of the two adjoints, so the gradient of $J$ with respect to $x_k$ is *added* to the adjoint state when the backward integration reaches $t_k$:
+If $`J`$ also depends on the TL state at an intermediate time $`t_k`$, that state is used twice in the TL: by the later steps and by $`J`$.
+The adjoint of using a value twice is the sum of the two adjoints, so the gradient of $`J`$ with respect to $`x_k`$ is *added* to the adjoint state when the backward integration reaches $`t_k`$:
 
 ```python
 model.add_forcing(adj_forcing)   # adj_dvrt_spec[current] += adj_forcing
 ```
 
-After the adjoint step that brings `datetime` to $t_k$, `adj_dvrt_spec[current]` holds the adjoint of the TL state at $t_k$, apart from the contribution still held in the adjoint grid fields (see [what the two adjoint slots hold](#what-the-two-adjoint-slots-hold)).
+After the adjoint step that brings `datetime` to $`t_k`$, `adj_dvrt_spec[current]` holds the adjoint of the TL state at $`t_k`$, apart from the contribution still held in the adjoint grid fields (see [what the two adjoint slots hold](#what-the-two-adjoint-slots-hold)).
 Adjoints are accumulated by addition, so this is the right place to add the forcing; the remaining contribution is added by H*/G* in the next adjoint step.
 
 ### Fold-in at time 0
 
-TL `initialize_spec(dvrt_spec)` stores $x_0$ in the `current` slot and computes `dvrt_grid`, `du_grid` and `dv_grid` from it in the same way as G and H (`initialization.from_vrt_spec`).
+TL `initialize_spec(dvrt_spec)` stores $`x_0`$ in the `current` slot and computes `dvrt_grid`, `du_grid` and `dv_grid` from it in the same way as G and H (`initialization.from_vrt_spec`).
 These grid fields are read by TL step 1.
-Its adjoint adds the G* and H* contributions to the adjoint of $x_0$:
+Its adjoint adds the G* and H* contributions to the adjoint of $`x_0`$:
 
 ```python
 if self.datetime == self.reference_datetime:
@@ -591,13 +591,13 @@ if self.datetime == self.reference_datetime:
 It must happen at the end of the last adjoint step, because there is no further adjoint step to process them.
 The adjoint grid fields are then set to zero, because their contribution is now in the spectral state and the `state` property would otherwise add it a second time.
 After `retreat()` to step 1 the `current` slot is slot 0, the slot that `initialize_spec` wrote to.
-The `future` slot was zeroed by F* in the Euler case, so `adj_dvrt_spec[current]` is the full gradient with respect to $x_0$.
+The `future` slot was zeroed by F* in the Euler case, so `adj_dvrt_spec[current]` is the full gradient with respect to $`x_0`$.
 
 ### Gradient with respect to the grid initial perturbation
 
-The adjoint model gives the gradient with respect to the *spectral* initial state $x_0$.
-TL `initialize_grid(dvrt_grid)` first computes $x_0 = \mathbf{A}_s\,\zeta_0$ (and then recomputes the grid fields from $x_0$, as `initialize_spec` does).
-If the gradient with respect to the grid field $\zeta_0$ is needed, apply $\mathbf{A}_s^* = \mathbf{S}$ to the adjoint model output: `sphere.grid_to_spec_adjoint(adj_x0)`.
+The adjoint model gives the gradient with respect to the *spectral* initial state $`x_0`$.
+TL `initialize_grid(dvrt_grid)` first computes $`x_0 = \mathbf{A}_s\,\zeta_0`$ (and then recomputes the grid fields from $`x_0`$, as `initialize_spec` does).
+If the gradient with respect to the grid field $`\zeta_0`$ is needed, apply $`\mathbf{A}_s^* = \mathbf{S}`$ to the adjoint model output: `sphere.grid_to_spec_adjoint(adj_x0)`.
 
 
 ## Adjoints of the spectral transforms
@@ -606,15 +606,15 @@ Each transform is linear, so it has an adjoint, which `Sphere` implements as a m
 These are adjoints with respect to the [inner products](#inner-products) above, and follow from the orthonormal spherical harmonics and from the analysis being a quadrature with the area weights.
 The symbols are those of [the spectral transform method](model_description.md#the-spectral-transform-method):
 
-- **Scalar:** synthesis and analysis are each other's adjoint, $\mathbf{S}^* = \mathbf{A}_s$ and $\mathbf{A}_s^* = \mathbf{S}$. This holds for any grid field, not only band-limited ones.
-- **Vector:** the vector harmonics have squared norm $l(l+1)$ rather than 1, so $\mathbf{V}^* = \mathbf{L}\,\mathbf{A}_v$ and $\mathbf{A}_v^* = \mathbf{V}\,\mathbf{L}^{-1}$, with $\mathbf{L} = \mathrm{diag}(l(l+1))$.
+- **Scalar:** synthesis and analysis are each other's adjoint, $`\mathbf{S}^* = \mathbf{A}_s`$ and $`\mathbf{A}_s^* = \mathbf{S}`$. This holds for any grid field, not only band-limited ones.
+- **Vector:** the vector harmonics have squared norm $`l(l+1)`$ rather than 1, so $`\mathbf{V}^* = \mathbf{L}\,\mathbf{A}_v`$ and $`\mathbf{A}_v^* = \mathbf{V}\,\mathbf{L}^{-1}`$, with $`\mathbf{L} = \mathrm{diag}(l(l+1))`$.
 
 | Transform | Operator | Adjoint | Method |
 | --------- | -------- | ------- | ------ |
-| `spec_to_grid` | $\mathbf{S}$ | $\mathbf{A}_s$ | `spec_to_grid_adjoint` |
-| `grid_to_spec` | $\mathbf{A}_s$ | $\mathbf{S}$ | `grid_to_spec_adjoint` |
-| `vrtdiv_spec_to_uv_grid` | $\mathbf{V}\,\Lambda_H$ | $\Lambda_H\,\mathbf{L}\,\mathbf{A}_v$ | `vrtdiv_spec_to_uv_grid_adjoint` |
-| `uv_grid_to_vrtdiv_spec` | $\Lambda_D\,\mathbf{A}_v$ | $\mathbf{V}\,\mathbf{L}^{-1}\,\Lambda_D$ | `uv_grid_to_vrtdiv_spec_adjoint` |
+| `spec_to_grid` | $`\mathbf{S}`$ | $`\mathbf{A}_s`$ | `spec_to_grid_adjoint` |
+| `grid_to_spec` | $`\mathbf{A}_s`$ | $`\mathbf{S}`$ | `grid_to_spec_adjoint` |
+| `vrtdiv_spec_to_uv_grid` | $`\mathbf{V}\,\Lambda_H`$ | $`\Lambda_H\,\mathbf{L}\,\mathbf{A}_v`$ | `vrtdiv_spec_to_uv_grid_adjoint` |
+| `uv_grid_to_vrtdiv_spec` | $`\Lambda_D\,\mathbf{A}_v`$ | $`\mathbf{V}\,\mathbf{L}^{-1}\,\Lambda_D`$ | `uv_grid_to_vrtdiv_spec_adjoint` |
 
 Each method is checked with an inner product test (see [testing the adjoint](#testing-the-adjoint)).
 
@@ -622,15 +622,15 @@ Each method is checked with an inner product test (see [testing the adjoint](#te
 ## Testing the adjoint
 
 The adjoint is tested in the same way throughout, with the inner product test (also called the dot-product test).
-An operator $\mathbf{L}^*$ is the adjoint of $\mathbf{L}$ if
+An operator $`\mathbf{L}^*`$ is the adjoint of $`\mathbf{L}`$ if
 
-$$
-\langle \mathbf{L}\,x, y \rangle_Y = \langle x, \mathbf{L}^*\, y \rangle_X
-$$
+```math
+\langle \mathbf{L}\,x, y \rangle_Y = \langle x, \mathbf{L}^*\, y \rangle_X \textrm{,}
+```
 
-for all $x$ and $y$.
-The test draws random $x$ and $y$, evaluates both sides with the [inner products](#inner-products) above, and checks that they agree to rounding error.
-It only needs to be able to apply $\mathbf{L}$ and $\mathbf{L}^*$, so it does not depend on how the adjoint was derived, and any mistake (a missing term, a wrong sign, in-place updates in the wrong order, or the wrong slot) shows up as a mismatch.
+for all $`x`$ and $`y`$.
+The test draws random $`x`$ and $`y`$, evaluates both sides with the [inner products](#inner-products) above, and checks that they agree to rounding error.
+It only needs to be able to apply $`\mathbf{L}`$ and $`\mathbf{L}^*`$, so it does not depend on how the adjoint was derived, and any mistake (a missing term, a wrong sign, in-place updates in the wrong order, or the wrong slot) shows up as a mismatch.
 
 Because the test works for any linear operator, each part with its own adjoint is tested separately:
 
